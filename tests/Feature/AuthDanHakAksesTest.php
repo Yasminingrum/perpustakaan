@@ -12,20 +12,20 @@ class AuthDanHakAksesTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** TC-01: login petugas membuka daftar peminjaman. */
+    /** TC-01: login petugas membuka dashboard. */
     public function test_tc01_login_petugas(): void
     {
-        $this->post('/login', ['email' => 'petugas@perpus.test', 'password' => 'password123'])
-            ->assertRedirect(route('peminjaman.index'));
+        $this->post('/login', ['email' => 'petugas@perpus.test', 'password' => 'password'])
+            ->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticated();
     }
 
-    /** TC-02: login anggota membuka katalog. */
+    /** TC-02: login anggota membuka dashboard. */
     public function test_tc02_login_anggota(): void
     {
-        $this->post('/login', ['email' => 'anggota1@perpus.test', 'password' => 'password123'])
-            ->assertRedirect(route('katalog.index'));
+        $this->post('/login', ['email' => 'anggota1@perpus.test', 'password' => 'password'])
+            ->assertRedirect(route('dashboard'));
     }
 
     /** TC-03: password salah menampilkan pesan yang sama. */
@@ -105,7 +105,7 @@ class AuthDanHakAksesTest extends TestCase
 
         $this->get('/login')->assertOk()
             ->assertDontSee('Isi cepat akun uji')
-            ->assertDontSee('password123');
+            ->assertDontSee('data-password', false);
     }
 
     /** RNF-04: session berakhir setelah 30 menit tidak aktif. */

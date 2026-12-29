@@ -8,6 +8,7 @@ use App\Models\Peminjaman;
 use App\Models\User;
 use App\Repositories\Interfaces\AnggotaRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -30,9 +31,57 @@ class EloquentAnggotaRepository implements AnggotaRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function semua(): Collection
+    public function cari(string $kata, int $batas): Collection
     {
-        return Anggota::query()->orderBy('nomor_anggota')->get()->toBase(); // seluruh anggota untuk pilihan
+        $kata = trim($kata); // buang spasi di tepi
+        $pola = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $kata).'%'; // % dan _ dicari sebagai teks
+
+        return $this->denganStatusPinjam(Anggota::query())
+            ->where(function (Builder $syarat) use ($pola): void {
+                $syarat->where('nomor_anggota', 'like', $pola) // nomor memuat kata
+                    ->orWhere('nama', 'like', $pola); // atau nama memuat kata
+            })
+            ->orderByRaw('nomor_anggota = ? DESC', [$kata]) // nomor yang sama persis di atas (hasil scan kartu)
+            ->orderBy('nama')
+            ->orderBy('nomor_anggota')
+            ->limit($batas)
+            ->get()
+            ->toBase();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function temukan(int $id): ?Anggota
+    {
+        return $this->denganStatusPinjam(Anggota::query())->find($id); // null jika tidak ada
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function jumlah(): int
+    {
+        return Anggota::query()->count(); // SELECT COUNT(*)
+    }
+
+    /**
+     * Menambahkan jumlah peminjaman berjalan dan terlambat ke query anggota.
+     *
+     * @param  Builder<Anggota>  $query  Query anggota.
+     * @return Builder<Anggota> Query dengan dua kolom hitungan.
+     */
+    private function denganStatusPinjam(Builder $query): Builder
+    {
+        $belumKembali = fn (Builder $detail) => $detail->whereNull('tanggal_kembali'); // detail yang belum kembali
+
+        return $query->withCount([
+            'peminjaman as peminjaman_berjalan_count' => fn (Builder $peminjaman) => $peminjaman
+                ->whereHas('detail', $belumKembali), // masih ada koleksi yang belum kembali
+            'peminjaman as peminjaman_terlambat_count' => fn (Builder $peminjaman) => $peminjaman
+                ->whereHas('detail', $belumKembali)
+                ->where('tanggal_harus_kembali', '<', today()->toDateString()), // dan sudah lewat tanggal harus kembali
+        ]);
     }
 
     /**

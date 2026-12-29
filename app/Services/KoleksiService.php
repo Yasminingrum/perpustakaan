@@ -25,25 +25,48 @@ class KoleksiService
     public function __construct(private KoleksiRepositoryInterface $repositori) {}
 
     /**
-     * Mengambil koleksi per halaman, diurutkan menurut judul, dengan pencarian opsional.
+     * Mengambil koleksi per halaman, diurutkan menurut judul, dengan kata kunci dan filter opsional (FR-05, FR-06).
      *
-     * @param  string|null  $cari  Kata kunci judul atau pengarang.
+     * @param  array{cari?: string|null, jenis?: int|null, tahun?: int|null, ketersediaan?: string|null}  $filter  Kata kunci dan filter.
      * @param  int  $perHalaman  Jumlah koleksi per halaman.
      * @return LengthAwarePaginator<int, Koleksi> Halaman koleksi.
      */
-    public function daftar(?string $cari = null, int $perHalaman = self::PER_HALAMAN): LengthAwarePaginator
+    public function daftar(array $filter = [], int $perHalaman = self::PER_HALAMAN): LengthAwarePaginator
     {
-        return $this->repositori->daftar($cari, $perHalaman); // teruskan ke repository
+        return $this->repositori->daftar($filter, $perHalaman); // teruskan ke repository
     }
 
     /**
-     * Mengambil seluruh koleksi beserta stok tersedianya.
+     * Mengambil tahun terbit yang ada di koleksi untuk pilihan filter.
      *
-     * @return Collection<int, Koleksi> Seluruh koleksi.
+     * @return list<int> Daftar tahun dari yang terbaru.
      */
-    public function semua(): Collection
+    public function daftarTahun(): array
     {
-        return $this->repositori->semua(); // teruskan ke repository
+        return $this->repositori->daftarTahun(); // teruskan ke repository
+    }
+
+    /**
+     * Mencari koleksi menurut kode, judul, atau pengarang untuk form peminjaman.
+     *
+     * @param  string  $kata  Kata kunci.
+     * @param  int  $batas  Jumlah hasil paling banyak.
+     * @return Collection<int, Koleksi> Koleksi beserta jumlah dipinjam.
+     */
+    public function cari(string $kata, int $batas = 10): Collection
+    {
+        return trim($kata) === '' ? collect() : $this->repositori->cari($kata, $batas); // kata kosong: tidak mencari
+    }
+
+    /**
+     * Mengambil beberapa koleksi menurut id, misalnya untuk mengisi ulang form yang dikembalikan.
+     *
+     * @param  list<int>  $ids  Id koleksi.
+     * @return Collection<int, Koleksi> Koleksi sesuai urutan id.
+     */
+    public function temukanBanyak(array $ids): Collection
+    {
+        return $this->repositori->temukanBanyak($ids); // teruskan ke repository
     }
 
     /**

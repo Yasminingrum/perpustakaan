@@ -19,7 +19,7 @@
         <button type="submit" class="tombol tombol--garis">Impor CSV</button>
     </form>
     <p class="petunjuk" style="margin-top:0">
-        Judul kolom: {{ implode(',', \App\Services\KoleksiCsvService::KOLOM) }}. Jenis: buku, majalah, jurnal, atau referensi. Paling besar 2 MB.
+        Judul kolom: {{ implode(',', \App\Services\KoleksiCsvService::KOLOM) }}. Jenis harus sama dengan nama di menu Jenis, misalnya Buku. Paling besar 2 MB.
     </p>
     @error('berkas') <div class="kotak-pesan kotak-pesan--galat" role="alert">{{ $message }}</div> @enderror
 

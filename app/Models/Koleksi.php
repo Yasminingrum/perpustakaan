@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use App\Enums\JenisKoleksi;
 use Database\Factories\KoleksiFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -19,9 +19,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $pengarang
  * @property string|null $penerbit
  * @property int|null $tahun
- * @property JenisKoleksi $jenis
+ * @property int $jenis_koleksi_id
  * @property int $stok
  * @property int|null $dipinjam_count Jumlah eksemplar yang belum kembali, diisi oleh scope denganJumlahDipinjam().
+ * @property int|null $total_dipinjam Berapa kali pernah dipinjam, diisi oleh withCount() pada laporan dan rekomendasi.
+ * @property-read JenisKoleksi $jenis
  */
 class Koleksi extends ModelPerpustakaan
 {
@@ -46,19 +48,19 @@ class Koleksi extends ModelPerpustakaan
         'pengarang',
         'penerbit',
         'tahun',
-        'jenis',
+        'jenis_koleksi_id',
         'stok',
     ];
 
     /**
      * Konversi tipe kolom.
      *
-     * @return array<string, string|class-string>
+     * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
-            'jenis' => JenisKoleksi::class, // teks jenis menjadi enum
+            'jenis_koleksi_id' => 'integer', // id jenis sebagai angka
             'tahun' => 'integer', // tahun sebagai angka
             'stok' => 'integer', // stok sebagai angka
         ];
@@ -87,6 +89,16 @@ class Koleksi extends ModelPerpustakaan
             ?? $this->detailPeminjaman()->whereNull('tanggal_kembali')->count(); // jika tidak, hitung dengan query
 
         return max(0, $this->stok - (int) $dipinjam); // stok tersedia tidak boleh kurang dari 0
+    }
+
+    /**
+     * Jenis koleksi ini, misalnya Buku atau CD.
+     *
+     * @return BelongsTo<JenisKoleksi, $this>
+     */
+    public function jenis(): BelongsTo
+    {
+        return $this->belongsTo(JenisKoleksi::class, 'jenis_koleksi_id'); // setiap koleksi memiliki tepat satu jenis
     }
 
     /**

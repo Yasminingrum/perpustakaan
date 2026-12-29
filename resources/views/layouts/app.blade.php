@@ -15,11 +15,18 @@
             {{-- Menu hanya menampilkan halaman yang boleh dibuka oleh peran pengguna --}}
             <nav aria-label="Menu utama">
                 <ul class="nav__menu">
+                    <li><a href="{{ route('dashboard') }}" @class(['aktif' => request()->routeIs('dashboard')])>Dashboard</a></li>
                     <li><a href="{{ route('katalog.index') }}" @class(['aktif' => request()->routeIs('katalog.*')])>Katalog</a></li>
                     @if (auth()->user()->adalahPetugas())
                         <li><a href="{{ route('peminjaman.index') }}" @class(['aktif' => request()->routeIs('peminjaman.*')])>Peminjaman</a></li>
                         <li><a href="{{ route('koleksi.index') }}" @class(['aktif' => request()->routeIs('koleksi.*')])>Koleksi</a></li>
+                        <li><a href="{{ route('jenis-koleksi.index') }}" @class(['aktif' => request()->routeIs('jenis-koleksi.*')])>Jenis</a></li>
                         <li><a href="{{ route('anggota.index') }}" @class(['aktif' => request()->routeIs('anggota.*')])>Anggota</a></li>
+                        @if (auth()->user()->adalahPetugasUtama())
+                            <li><a href="{{ route('petugas.index') }}" @class(['aktif' => request()->routeIs('petugas.*')])>Petugas</a></li>
+                        @endif
+                    @else
+                        <li><a href="{{ route('pinjaman-saya.index') }}" @class(['aktif' => request()->routeIs('pinjaman-saya.*')])>Pinjaman saya</a></li>
                     @endif
                 </ul>
             </nav>

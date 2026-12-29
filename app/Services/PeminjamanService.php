@@ -3,12 +3,14 @@
 namespace App\Services;
 
 use App\Exceptions\StokHabisException;
+use App\Models\Anggota;
 use App\Models\Peminjaman;
 use App\Repositories\Interfaces\PeminjamanRepositoryInterface;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 /**
  * Aturan bisnis pencatatan peminjaman: menghitung tanggal harus kembali dan menyimpan peminjaman.
@@ -23,14 +25,26 @@ class PeminjamanService
     public function __construct(private PeminjamanRepositoryInterface $repositori) {}
 
     /**
-     * Mengambil daftar peminjaman dari yang terbaru.
+     * Mengambil daftar peminjaman dari yang terbaru, dengan pencarian anggota dan filter status opsional.
      *
+     * @param  array{cari?: string|null, status?: string|null}  $filter  Nomor atau nama anggota, dan status.
      * @param  int  $perHalaman  Jumlah baris per halaman.
      * @return LengthAwarePaginator<int, Peminjaman> Halaman daftar peminjaman.
      */
-    public function daftar(int $perHalaman = 10): LengthAwarePaginator
+    public function daftar(array $filter = [], int $perHalaman = 10): LengthAwarePaginator
     {
-        return $this->repositori->daftar($perHalaman); // teruskan ke repository
+        return $this->repositori->daftar($perHalaman, $filter); // teruskan ke repository
+    }
+
+    /**
+     * Mengambil seluruh peminjaman milik seorang anggota, dari yang terbaru (FR-31).
+     *
+     * @param  Anggota  $anggota  Anggota yang sedang login.
+     * @return Collection<int, Peminjaman> Peminjaman beserta detail dan koleksinya.
+     */
+    public function milikAnggota(Anggota $anggota): Collection
+    {
+        return $this->repositori->milikAnggota($anggota); // teruskan ke repository
     }
 
     /**

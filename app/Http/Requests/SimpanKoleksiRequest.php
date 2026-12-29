@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\JenisKoleksi;
 use App\Models\Koleksi;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -64,7 +63,7 @@ class SimpanKoleksiRequest extends FormRequest
             'pengarang' => ['required', 'string', 'max:150'], // pengarang wajib
             'penerbit' => ['nullable', 'string', 'max:150'], // penerbit boleh kosong
             'tahun' => ['nullable', 'integer', 'min:1000', 'max:'.now()->year], // tidak melebihi tahun berjalan
-            'jenis' => ['required', Rule::in(JenisKoleksi::nilai())], // hanya empat jenis koleksi
+            'jenis_koleksi_id' => ['required', 'integer', Rule::exists('jenis_koleksi', 'id')], // jenis harus terdaftar (FR-21)
             'stok' => ['required', 'integer', 'min:0', 'max:65535'], // SMALLINT UNSIGNED
         ];
     }
@@ -88,8 +87,9 @@ class SimpanKoleksiRequest extends FormRequest
             'tahun.integer' => 'Tahun harus berupa angka.',
             'tahun.min' => 'Tahun paling kecil 1000.',
             'tahun.max' => 'Tahun tidak boleh melebihi tahun berjalan.',
-            'jenis.required' => 'Jenis koleksi wajib dipilih.',
-            'jenis.in' => 'Jenis harus buku, majalah, jurnal, atau referensi.',
+            'jenis_koleksi_id.required' => 'Jenis koleksi wajib dipilih.',
+            'jenis_koleksi_id.integer' => 'Jenis koleksi tidak terdaftar.',
+            'jenis_koleksi_id.exists' => 'Jenis koleksi tidak terdaftar.',
             'stok.required' => 'Stok wajib diisi.',
             'stok.integer' => 'Stok harus berupa bilangan bulat.',
             'stok.min' => 'Stok tidak boleh kurang dari 0.',

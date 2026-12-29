@@ -6,7 +6,6 @@ use App\Enums\Peran;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 /**
  * Pembuat data User buatan untuk pengujian.
@@ -32,7 +31,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(), // email acak yang unik
             'password' => static::$password ??= Hash::make('password'), // password bawaan: password
             'peran' => Peran::ANGGOTA, // bawaan akun anggota
-            'remember_token' => Str::random(10),
+            'aktif' => true, // akun bawaan aktif
         ];
     }
 
@@ -42,5 +41,21 @@ class UserFactory extends Factory
     public function petugas(): static
     {
         return $this->state(fn (): array => ['peran' => Peran::PETUGAS]); // peran petugas
+    }
+
+    /**
+     * Mengubah akun menjadi akun petugas utama.
+     */
+    public function petugasUtama(): static
+    {
+        return $this->state(fn (): array => ['peran' => Peran::PETUGAS_UTAMA]); // peran petugas utama
+    }
+
+    /**
+     * Mengubah akun menjadi akun nonaktif.
+     */
+    public function nonaktif(): static
+    {
+        return $this->state(fn (): array => ['aktif' => false]); // tidak dapat login
     }
 }

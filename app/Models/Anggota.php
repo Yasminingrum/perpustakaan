@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $nama
  * @property string|null $alamat
  * @property string|null $telepon
+ * @property int|null $peminjaman_berjalan_count Peminjaman yang masih ada koleksi belum kembali, diisi oleh withCount().
+ * @property int|null $peminjaman_terlambat_count Peminjaman berjalan yang sudah lewat tanggal harus kembali, diisi oleh withCount().
  * @property-read User $user
  */
 class Anggota extends ModelPerpustakaan

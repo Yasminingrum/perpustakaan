@@ -6,15 +6,18 @@
         @error('kode') <div class="pesan-galat">{{ $message }}</div> @enderror
     </div>
 
-    <div @class(['isian', 'isian--salah' => $errors->has('jenis')])>
-        <label for="jenis">Jenis</label>
-        <select id="jenis" name="jenis">
+    <div @class(['isian', 'isian--salah' => $errors->has('jenis_koleksi_id')])>
+        <label for="jenis_koleksi_id">Jenis</label>
+        <select id="jenis_koleksi_id" name="jenis_koleksi_id">
             <option value="">— Pilih jenis —</option>
-            @foreach ($jenis as $pilihan)
-                <option value="{{ $pilihan->value }}" @selected(old('jenis', $koleksi->jenis?->value) === $pilihan->value)>{{ $pilihan->label() }}</option>
+            @foreach ($jenisKoleksi as $pilihan)
+                <option value="{{ $pilihan->id }}" @selected((string) old('jenis_koleksi_id', $koleksi->jenis_koleksi_id) === (string) $pilihan->id)>{{ $pilihan->nama }}</option>
             @endforeach
         </select>
-        @error('jenis') <div class="pesan-galat">{{ $message }}</div> @enderror
+        @error('jenis_koleksi_id') <div class="pesan-galat">{{ $message }}</div> @enderror
+        @if ($jenisKoleksi->isEmpty())
+            <div class="petunjuk">Belum ada jenis koleksi. Tambahkan di menu <a href="{{ route('jenis-koleksi.index') }}">Jenis</a>.</div>
+        @endif
     </div>
 </div>
 

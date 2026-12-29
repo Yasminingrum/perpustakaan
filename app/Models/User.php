@@ -10,13 +10,15 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * Akun untuk login. Peran petugas atau anggota ditentukan oleh enum Peran.
+ * Akun untuk login. Peran petugas utama, petugas, atau anggota ditentukan oleh enum Peran,
+ * dan atribut aktif menentukan apakah akun boleh login.
  *
  * @property int $id
  * @property string $nama
  * @property string $email
  * @property string $password
  * @property Peran $peran
+ * @property bool $aktif
  * @property-read Anggota|null $anggota
  */
 class User extends Authenticatable
@@ -34,6 +36,16 @@ class User extends Authenticatable
         'email',
         'password',
         'peran',
+        'aktif',
+    ];
+
+    /**
+     * Nilai bawaan atribut, sama dengan nilai bawaan kolom di basis data.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'aktif' => true, // akun baru langsung aktif
     ];
 
     /**
@@ -43,7 +55,6 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'password',
-        'remember_token',
     ];
 
     /**
@@ -56,6 +67,7 @@ class User extends Authenticatable
         return [
             'password' => 'hashed', // password selalu disimpan sebagai hash (RNF-03)
             'peran' => Peran::class, // teks peran diubah menjadi enum Peran
+            'aktif' => 'boolean', // 1/0 di basis data menjadi true/false
         ];
     }
 
@@ -70,12 +82,22 @@ class User extends Authenticatable
     }
 
     /**
-     * Memeriksa apakah akun ini milik petugas.
+     * Memeriksa apakah akun ini milik petugas. Petugas utama juga termasuk petugas.
      *
-     * @return bool True jika perannya petugas.
+     * @return bool True jika perannya petugas atau petugas utama.
      */
     public function adalahPetugas(): bool
     {
-        return $this->peran === Peran::PETUGAS; // bandingkan dengan enum petugas
+        return in_array($this->peran, [Peran::PETUGAS, Peran::PETUGAS_UTAMA], true); // petugas utama mewarisi hak petugas
+    }
+
+    /**
+     * Memeriksa apakah akun ini milik petugas utama.
+     *
+     * @return bool True jika perannya petugas utama.
+     */
+    public function adalahPetugasUtama(): bool
+    {
+        return $this->peran === Peran::PETUGAS_UTAMA; // hanya petugas utama yang mengelola akun petugas
     }
 }

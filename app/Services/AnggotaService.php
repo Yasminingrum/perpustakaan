@@ -32,13 +32,26 @@ class AnggotaService
     }
 
     /**
-     * Mengambil seluruh anggota untuk pilihan di form peminjaman.
+     * Mencari anggota menurut nomor atau nama untuk form peminjaman.
      *
-     * @return Collection<int, Anggota> Seluruh anggota.
+     * @param  string  $kata  Kata kunci nomor atau nama.
+     * @param  int  $batas  Jumlah hasil paling banyak.
+     * @return Collection<int, Anggota> Anggota beserta jumlah peminjaman berjalan dan terlambat.
      */
-    public function semua(): Collection
+    public function cari(string $kata, int $batas = 10): Collection
     {
-        return $this->repositori->semua(); // teruskan ke repository
+        return trim($kata) === '' ? collect() : $this->repositori->cari($kata, $batas); // kata kosong: tidak mencari
+    }
+
+    /**
+     * Mengambil satu anggota menurut id, misalnya untuk mengisi ulang form yang dikembalikan.
+     *
+     * @param  int  $id  Id anggota.
+     * @return Anggota|null Anggota yang ditemukan, atau null.
+     */
+    public function temukan(int $id): ?Anggota
+    {
+        return $this->repositori->temukan($id); // teruskan ke repository
     }
 
     /**

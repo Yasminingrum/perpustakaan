@@ -20,11 +20,30 @@ interface AnggotaRepositoryInterface
     public function daftar(int $perHalaman): LengthAwarePaginator;
 
     /**
-     * Mengambil seluruh anggota, misalnya untuk pilihan di form peminjaman.
+     * Mencari anggota menurut nomor atau nama, beserta jumlah peminjaman berjalan dan terlambat.
      *
-     * @return Collection<int, Anggota> Seluruh anggota.
+     * Anggota yang nomornya sama persis dengan kata kunci tampil paling atas.
+     *
+     * @param  string  $kata  Kata kunci nomor atau nama.
+     * @param  int  $batas  Jumlah hasil paling banyak.
+     * @return Collection<int, Anggota> Anggota dengan peminjaman_berjalan_count dan peminjaman_terlambat_count.
      */
-    public function semua(): Collection;
+    public function cari(string $kata, int $batas): Collection;
+
+    /**
+     * Mengambil satu anggota menurut id beserta jumlah peminjaman berjalan dan terlambat.
+     *
+     * @param  int  $id  Id anggota.
+     * @return Anggota|null Anggota yang ditemukan, atau null.
+     */
+    public function temukan(int $id): ?Anggota;
+
+    /**
+     * Menghitung seluruh anggota.
+     *
+     * @return int Jumlah anggota.
+     */
+    public function jumlah(): int;
 
     /**
      * Menyimpan anggota dan akunnya dalam satu transaksi.

@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * TC-10 sampai TC-18, TC-78, dan TC-79: katalog dan pencarian.
+ * TC-10 sampai TC-18, TC-78, TC-79, dan FR-06: katalog, pencarian, dan filter.
  */
 class KatalogTest extends TestCase
 {
@@ -113,5 +113,49 @@ class KatalogTest extends TestCase
         $this->loginAnggota();
 
         $this->get('/katalog?cari=Uji</b>')->assertSee('&lt;b&gt;Uji&lt;/b&gt;', false)->assertDontSee('<b>Uji</b>', false);
+    }
+
+    /** FR-06: filter jenis, tahun, dan ketersediaan masing-masing. */
+    public function test_filter_satu_per_satu(): void
+    {
+        $this->loginAnggota();
+
+        $this->assertSame(['K003'], $this->kodeDiKatalog(['jenis' => 3])); // Jurnal
+        $this->assertEqualsCanonicalizing(['K001', 'K009'], $this->kodeDiKatalog(['tahun' => 2021]));
+        $this->assertSame(['K003'], $this->kodeDiKatalog(['ketersediaan' => 'habis'])); // stok 1, sedang dipinjam
+        $this->assertCount(10, $this->kodeDiKatalog(['ketersediaan' => 'tersedia'])); // 11 tersedia, halaman 1 berisi 10
+    }
+
+    /** FR-06: filter dapat digabung dengan kata kunci; hasil kosong menampilkan pesan. */
+    public function test_filter_digabung(): void
+    {
+        $this->loginAnggota();
+
+        $this->assertSame(['K009'], $this->kodeDiKatalog(['cari' => 'Rekayasa', 'jenis' => 1, 'tahun' => 2021, 'ketersediaan' => 'tersedia']));
+        $this->assertSame(['K005', 'K001'], $this->kodeDiKatalog(['cari' => 'Pengarang Uji A', 'jenis' => 1])); // urut judul
+
+        $this->get('/katalog?jenis=2&tahun=2021')->assertSee('Koleksi tidak ditemukan.')->assertSee('Hapus filter');
+    }
+
+    /** Nilai filter yang tidak sah diabaikan sehingga seluruh koleksi tampil. */
+    public function test_filter_tidak_sah_diabaikan(): void
+    {
+        $this->loginAnggota();
+
+        $this->get('/katalog?jenis=abc&tahun=-1&ketersediaan=semua')
+            ->assertOk()
+            ->assertSee('dari 12 koleksi')
+            ->assertDontSee('Hapus filter');
+    }
+
+    /** Tautan halaman berikutnya membawa filter. */
+    public function test_filter_terbawa_ke_halaman_berikutnya(): void
+    {
+        $this->loginAnggota();
+
+        $halaman = $this->get('/katalog?ketersediaan=tersedia')->viewData('koleksi');
+
+        $this->assertStringContainsString('ketersediaan=tersedia', $halaman->nextPageUrl());
+        $this->assertCount(1, $this->kodeDiKatalog(['ketersediaan' => 'tersedia', 'page' => 2]));
     }
 }

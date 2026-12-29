@@ -4,8 +4,10 @@ namespace App\Repositories\Interfaces;
 
 use App\Exceptions\StokHabisException;
 use App\Exceptions\SudahDikembalikanException;
+use App\Models\Anggota;
 use App\Models\Peminjaman;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 /**
  * Kontrak akses data peminjaman dan pengembalian.
@@ -14,12 +16,13 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 interface PeminjamanRepositoryInterface
 {
     /**
-     * Mengambil daftar peminjaman dari yang terbaru.
+     * Mengambil daftar peminjaman dari yang terbaru, dengan pencarian anggota dan filter status opsional.
      *
      * @param  int  $perHalaman  Jumlah baris per halaman.
+     * @param  array{cari?: string|null, status?: string|null}  $filter  Nomor atau nama anggota, dan status (dipinjam, terlambat, selesai).
      * @return LengthAwarePaginator<int, Peminjaman> Halaman daftar peminjaman.
      */
-    public function daftar(int $perHalaman): LengthAwarePaginator;
+    public function daftar(int $perHalaman, array $filter = []): LengthAwarePaginator;
 
     /**
      * Menyimpan peminjaman dan seluruh detailnya dalam satu transaksi, setelah memeriksa stok.
@@ -52,4 +55,37 @@ interface PeminjamanRepositoryInterface
      * @return Peminjaman Peminjaman dengan relasi anggota, petugas, dan detail.
      */
     public function rincian(Peminjaman $peminjaman): Peminjaman;
+
+    /**
+     * Mengambil seluruh peminjaman milik seorang anggota, dari yang terbaru, beserta koleksinya.
+     *
+     * @param  Anggota  $anggota  Anggota pemilik peminjaman.
+     * @return Collection<int, Peminjaman> Peminjaman dengan relasi detail.koleksi.
+     */
+    public function milikAnggota(Anggota $anggota): Collection;
+
+    /**
+     * Mengambil peminjaman terlambat, dari yang paling lama terlambat.
+     *
+     * Relasi detail hanya berisi koleksi yang belum kembali.
+     *
+     * @param  int  $batas  Jumlah paling banyak.
+     * @return Collection<int, Peminjaman> Peminjaman terlambat.
+     */
+    public function terlambat(int $batas): Collection;
+
+    /**
+     * Menghitung angka ringkasan untuk dashboard petugas.
+     *
+     * @return array{eksemplar_dipinjam: int, peminjaman_terlambat: int} Jumlah eksemplar belum kembali dan peminjaman terlambat.
+     */
+    public function ringkasan(): array;
+
+    /**
+     * Menghitung transaksi peminjaman dan eksemplar yang dipinjam sejak tanggal tertentu.
+     *
+     * @param  string|null  $sejak  Tanggal awal (Y-m-d); null berarti semua waktu.
+     * @return array{transaksi: int, eksemplar: int} Jumlah transaksi dan jumlah eksemplar.
+     */
+    public function jumlahSejak(?string $sejak): array;
 }

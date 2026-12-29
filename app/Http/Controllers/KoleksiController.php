@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\JenisKoleksi;
 use App\Exceptions\DataMasihDipakaiException;
 use App\Http\Requests\SimpanKoleksiRequest;
 use App\Models\Koleksi;
+use App\Services\JenisKoleksiService;
 use App\Services\KoleksiCsvService;
 use App\Services\KoleksiService;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnexpectedValueException;
 
 /**
- * Mengatur alur pengelolaan koleksi serta ekspor dan impor CSV (FR-16 sampai FR-19, FR-23 sampai FR-25).
+ * Mengatur alur pengelolaan koleksi serta ekspor dan impor CSV (FR-16 sampai FR-20, FR-24 sampai FR-26).
  */
 class KoleksiController extends Controller
 {
@@ -24,10 +24,12 @@ class KoleksiController extends Controller
      *
      * @param  KoleksiService  $koleksiService  Aturan bisnis koleksi.
      * @param  KoleksiCsvService  $csvService  Penulisan dan pembacaan CSV.
+     * @param  JenisKoleksiService  $jenisKoleksiService  Pilihan jenis koleksi di form.
      */
     public function __construct(
         private KoleksiService $koleksiService,
         private KoleksiCsvService $csvService,
+        private JenisKoleksiService $jenisKoleksiService,
     ) {}
 
     /**
@@ -41,7 +43,7 @@ class KoleksiController extends Controller
         $cari = trim((string) $request->query('cari', '')); // kata kunci pencarian
 
         return view('koleksi.index', [
-            'koleksi' => $this->koleksiService->daftar($cari), // 10 koleksi per halaman
+            'koleksi' => $this->koleksiService->daftar(['cari' => $cari]), // 10 koleksi per halaman
             'cari' => $cari,
         ]);
     }
@@ -55,7 +57,7 @@ class KoleksiController extends Controller
     {
         return view('koleksi.tambah', [
             'koleksi' => new Koleksi(['stok' => 1]), // stok bawaan 1
-            'jenis' => JenisKoleksi::cases(), // pilihan jenis
+            'jenisKoleksi' => $this->jenisKoleksiService->daftar(), // pilihan jenis dari tabel jenis_koleksi
         ]);
     }
 
@@ -82,7 +84,7 @@ class KoleksiController extends Controller
     {
         return view('koleksi.ubah', [
             'koleksi' => $koleksi,
-            'jenis' => JenisKoleksi::cases(),
+            'jenisKoleksi' => $this->jenisKoleksiService->daftar(),
         ]);
     }
 

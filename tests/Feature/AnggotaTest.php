@@ -33,7 +33,7 @@ class AnggotaTest extends TestCase
 
         $this->post('/logout');
         $this->post('/login', ['email' => 'anggota4@perpus.test', 'password' => 'password123'])
-            ->assertRedirect(route('katalog.index'));
+            ->assertRedirect(route('dashboard'));
         $this->get('/katalog')->assertOk();
     }
 
@@ -66,7 +66,7 @@ class AnggotaTest extends TestCase
 
         $this->assertSame('081234567890', $anggota->fresh()->telepon);
         $this->post('/logout');
-        $this->post('/login', ['email' => 'anggota3@perpus.test', 'password' => 'password123'])->assertRedirect(route('katalog.index'));
+        $this->post('/login', ['email' => 'anggota3@perpus.test', 'password' => 'password'])->assertRedirect(route('dashboard'));
     }
 
     /** TC-65: hapus anggota yang belum pernah meminjam, akunnya tidak dapat login. */
@@ -78,7 +78,7 @@ class AnggotaTest extends TestCase
 
         $this->assertFalse(User::query()->where('email', 'anggota3@perpus.test')->exists());
         $this->post('/logout');
-        $this->post('/login', ['email' => 'anggota3@perpus.test', 'password' => 'password123'])->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => 'anggota3@perpus.test', 'password' => 'password'])->assertSessionHasErrors('email');
     }
 
     /** TC-66: anggota yang memiliki peminjaman tidak dapat dihapus. */

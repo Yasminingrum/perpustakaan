@@ -15,17 +15,18 @@ class KoleksiCsvServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** UT-06: impor-campuran.csv menghasilkan 2 berhasil, gagal di baris 4, 5, dan 6. */
+    /** UT-06: impor-campuran.csv menghasilkan 2 berhasil, gagal di baris 4, 5, 6, dan 7. */
     public function test_ut06_impor_berkas_campuran(): void
     {
         $hasil = app(KoleksiCsvService::class)->impor($this->berkasUji('impor-campuran.csv'));
 
         $this->assertSame(2, $hasil->berhasil);
-        $this->assertSame([4, 5, 6], array_column($hasil->gagal, 'baris'));
+        $this->assertSame([4, 5, 6, 7], array_column($hasil->gagal, 'baris'));
         $this->assertStringContainsString('Kode koleksi sudah digunakan', $hasil->gagal[0]['alasan']);
         $this->assertStringContainsString('Judul wajib diisi', $hasil->gagal[1]['alasan']);
         $this->assertStringContainsString('Stok tidak boleh kurang dari 0', $hasil->gagal[2]['alasan']);
-        $this->assertTrue(Koleksi::query()->where('kode', 'K211')->exists());
+        $this->assertSame('Jenis "Kaset" tidak terdaftar.', $hasil->gagal[3]['alasan']);
+        $this->assertSame('Buku', Koleksi::query()->where('kode', 'K211')->firstOrFail()->jenis->nama); // "buku" cocok dengan "Buku"
     }
 
     /** Judul kolom salah menolak seluruh berkas. */

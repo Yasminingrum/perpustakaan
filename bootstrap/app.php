@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Middleware\AkunAktifMiddleware;
 use App\Http\Middleware\PeranMiddleware;
-use App\Models\User;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,17 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'peran' => PeranMiddleware::class, // dipakai sebagai ->middleware('peran:petugas')
+            'akun.aktif' => AkunAktifMiddleware::class, // akun nonaktif dikeluarkan (FR-28)
         ]);
 
         $middleware->redirectGuestsTo(fn (): string => route('login')); // belum login: ke halaman login
 
-        $middleware->redirectUsersTo(function (Request $request): string { // sudah login membuka /login
-            $user = $request->user();
-
-            return $user instanceof User && $user->adalahPetugas()
-                ? route('peminjaman.index') // petugas ke daftar peminjaman
-                : route('katalog.index'); // anggota ke katalog
-        });
+        $middleware->redirectUsersTo(fn (): string => route('dashboard')); // sudah login membuka /login: ke dashboard
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -2,17 +2,23 @@
 
 use App\Http\Controllers\AnggotaController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\JenisKoleksiController;
 use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\KoleksiController;
 use App\Http\Controllers\PeminjamanController;
+use App\Http\Controllers\PencarianController;
 use App\Http\Controllers\PengembalianController;
+use App\Http\Controllers\PetugasController;
+use App\Http\Controllers\PinjamanSayaController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
 | Rancangan route: BAB 5.2.3 dokumen desain.
-| Umum: login. Login: katalog dan logout. Petugas: peminjaman, pengembalian, koleksi, anggota, CSV.
+| Umum: login. Login: dashboard, katalog, dan logout. Anggota: pinjaman saya.
+| Petugas: peminjaman, pengembalian, koleksi, jenis koleksi, anggota, CSV. Petugas utama: kelola petugas.
 */
 
 Route::get('/', function (Request $request): RedirectResponse { // alamat awal diarahkan sesuai status login
@@ -22,7 +28,7 @@ Route::get('/', function (Request $request): RedirectResponse { // alamat awal d
         return redirect()->route('login'); // belum login: ke halaman login
     }
 
-    return redirect()->route($user->adalahPetugas() ? 'peminjaman.index' : 'katalog.index'); // sesuai peran
+    return redirect()->route('dashboard'); // sudah login: dashboard sesuai peran
 });
 
 Route::middleware('guest')->group(function (): void { // hanya untuk yang belum login
@@ -30,13 +36,20 @@ Route::middleware('guest')->group(function (): void { // hanya untuk yang belum 
     Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10,1'); // proses login, dibatasi 10x/menit
 });
 
-Route::middleware('auth')->group(function (): void { // wajib login
+Route::middleware(['auth', 'akun.aktif'])->group(function (): void { // wajib login dengan akun aktif
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout'); // keluar
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard'); // halaman awal semua peran
     Route::get('/katalog', [KatalogController::class, 'index'])->name('katalog.index'); // katalog untuk semua peran
 
-    Route::middleware('peran:petugas')->group(function (): void { // hanya petugas (FR-03)
+    Route::middleware('peran:anggota')->group(function (): void { // hanya anggota
+        Route::get('/pinjaman-saya', [PinjamanSayaController::class, 'index'])->name('pinjaman-saya.index'); // FR-31
+    });
+
+    Route::middleware('peran:petugas,petugas_utama')->group(function (): void { // petugas dan petugas utama (FR-03)
         Route::get('/peminjaman', [PeminjamanController::class, 'index'])->name('peminjaman.index');
         Route::get('/peminjaman/tambah', [PeminjamanController::class, 'create'])->name('peminjaman.create');
+        Route::get('/pencarian/anggota', [PencarianController::class, 'anggota'])->name('pencarian.anggota'); // JSON untuk form
+        Route::get('/pencarian/koleksi', [PencarianController::class, 'koleksi'])->name('pencarian.koleksi'); // JSON untuk form
         Route::post('/peminjaman', [PeminjamanController::class, 'store'])->name('peminjaman.store');
         Route::get('/peminjaman/{peminjaman}', [PeminjamanController::class, 'show'])
             ->whereNumber('peminjaman')->name('peminjaman.show');
@@ -58,5 +71,23 @@ Route::middleware('auth')->group(function (): void { // wajib login
         Route::get('/anggota/{anggota}/ubah', [AnggotaController::class, 'edit'])->whereNumber('anggota')->name('anggota.edit');
         Route::put('/anggota/{anggota}', [AnggotaController::class, 'update'])->whereNumber('anggota')->name('anggota.update');
         Route::delete('/anggota/{anggota}', [AnggotaController::class, 'destroy'])->whereNumber('anggota')->name('anggota.destroy');
+
+        Route::get('/jenis-koleksi', [JenisKoleksiController::class, 'index'])->name('jenis-koleksi.index');
+        Route::post('/jenis-koleksi', [JenisKoleksiController::class, 'store'])->name('jenis-koleksi.store');
+        Route::put('/jenis-koleksi/{jenisKoleksi}', [JenisKoleksiController::class, 'update'])
+            ->whereNumber('jenisKoleksi')->name('jenis-koleksi.update');
+        Route::delete('/jenis-koleksi/{jenisKoleksi}', [JenisKoleksiController::class, 'destroy'])
+            ->whereNumber('jenisKoleksi')->name('jenis-koleksi.destroy');
+    });
+
+    Route::middleware('peran:petugas_utama')->group(function (): void { // hanya petugas utama (FR-27 sampai FR-29)
+        Route::get('/petugas', [PetugasController::class, 'index'])->name('petugas.index');
+        Route::get('/petugas/tambah', [PetugasController::class, 'create'])->name('petugas.create');
+        Route::post('/petugas', [PetugasController::class, 'store'])->name('petugas.store');
+        Route::get('/petugas/{petugas}/ubah', [PetugasController::class, 'edit'])->whereNumber('petugas')->name('petugas.edit');
+        Route::put('/petugas/{petugas}', [PetugasController::class, 'update'])->whereNumber('petugas')->name('petugas.update');
+        Route::patch('/petugas/{petugas}/status', [PetugasController::class, 'ubahStatus'])
+            ->whereNumber('petugas')->name('petugas.status');
+        Route::delete('/petugas/{petugas}', [PetugasController::class, 'destroy'])->whereNumber('petugas')->name('petugas.destroy');
     });
 });

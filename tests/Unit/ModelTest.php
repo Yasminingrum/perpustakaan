@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
- * UT-07, UT-08, UT-09, dan UT-12: perilaku model.
+ * UT-07, UT-08, UT-09, UT-12, dan UT-13: perilaku model.
  */
 class ModelTest extends TestCase
 {
@@ -55,7 +55,7 @@ class ModelTest extends TestCase
         $belumKembali->koleksi()->attach($koleksi->id);
 
         $sudahKembali = Peminjaman::factory()->dipinjamPada('2026-01-05')->create();
-        $sudahKembali->koleksi()->attach($koleksi->id, ['tanggal_kembali' => '2026-01-06']);
+        $sudahKembali->koleksi()->attach($koleksi->id, ['tanggal_kembali' => '2026-01-06', 'petugas_pengembalian_id' => $sudahKembali->petugas_id]);
 
         $this->assertSame(2, $koleksi->tersedia()); // hitung dengan query
         $this->assertSame(2, Koleksi::query()->denganJumlahDipinjam()->find($koleksi->id)->tersedia()); // hitung dengan withCount
@@ -74,10 +74,29 @@ class ModelTest extends TestCase
         $jatuhTempoKemarin->koleksi()->attach($koleksi->id);
 
         $selesai = Peminjaman::factory()->dipinjamPada('2026-01-01')->create();
-        $selesai->koleksi()->attach($koleksi->id, ['tanggal_kembali' => '2026-01-03']);
+        $selesai->koleksi()->attach($koleksi->id, ['tanggal_kembali' => '2026-01-03', 'petugas_pengembalian_id' => $selesai->petugas_id]);
 
         $this->assertSame(StatusPeminjaman::DIPINJAM, $jatuhTempoHariIni->status($hariIni));
         $this->assertSame(StatusPeminjaman::TERLAMBAT, $jatuhTempoKemarin->status($hariIni));
         $this->assertSame(StatusPeminjaman::SELESAI, $selesai->status($hariIni));
+    }
+
+    /** UT-13: segera jatuh tempo jika sisa 0 sampai 2 hari dan masih ada yang belum kembali. */
+    public function test_ut13_segera_jatuh_tempo(): void
+    {
+        $koleksi = Koleksi::factory()->create(['stok' => 5]);
+        $peminjaman = Peminjaman::factory()->dipinjamPada('2026-01-05')->create(); // harus kembali 12/01
+        $peminjaman->koleksi()->attach($koleksi->id);
+
+        $this->assertFalse($peminjaman->segeraJatuhTempo(CarbonImmutable::parse('2026-01-09'))); // sisa 3 hari
+        $this->assertTrue($peminjaman->segeraJatuhTempo(CarbonImmutable::parse('2026-01-10'))); // sisa 2 hari
+        $this->assertTrue($peminjaman->segeraJatuhTempo(CarbonImmutable::parse('2026-01-12'))); // hari ini
+        $this->assertFalse($peminjaman->segeraJatuhTempo(CarbonImmutable::parse('2026-01-13'))); // sudah terlambat
+        $this->assertSame('2 hari lagi', $peminjaman->keteranganSisa(CarbonImmutable::parse('2026-01-10')));
+        $this->assertSame('hari ini', $peminjaman->keteranganSisa(CarbonImmutable::parse('2026-01-12')));
+        $this->assertSame('lewat 3 hari', $peminjaman->keteranganSisa(CarbonImmutable::parse('2026-01-15')));
+
+        $peminjaman->detail()->update(['tanggal_kembali' => '2026-01-10', 'petugas_pengembalian_id' => $peminjaman->petugas_id]);
+        $this->assertFalse($peminjaman->fresh()->segeraJatuhTempo(CarbonImmutable::parse('2026-01-11'))); // sudah kembali
     }
 }

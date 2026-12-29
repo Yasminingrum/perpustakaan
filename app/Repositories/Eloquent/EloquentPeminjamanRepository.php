@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Exceptions\StokHabisException;
 use App\Exceptions\SudahDikembalikanException;
+use App\Models\Anggota;
 use App\Models\DetailPeminjaman;
 use App\Models\Koleksi;
 use App\Models\Peminjaman;
@@ -11,6 +12,7 @@ use App\Repositories\Interfaces\PeminjamanRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,9 +25,25 @@ class EloquentPeminjamanRepository implements PeminjamanRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function daftar(int $perHalaman): LengthAwarePaginator
+    public function daftar(int $perHalaman, array $filter = []): LengthAwarePaginator
     {
+        $cari = trim((string) ($filter['cari'] ?? '')); // nomor atau nama anggota
+        $status = $filter['status'] ?? null; // dipinjam, terlambat, selesai, atau null
+        $hariIni = today()->toDateString();
+        $belumKembali = fn (Builder $detail) => $detail->whereNull('tanggal_kembali'); // detail yang belum kembali
+
         return Peminjaman::query()
+            ->when($cari !== '', function (Builder $query) use ($cari): void { // cari menurut anggota
+                $pola = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $cari).'%';
+                $query->whereHas('anggota', fn (Builder $anggota) => $anggota->where(fn (Builder $syarat) => $syarat
+                    ->where('nomor_anggota', 'like', $pola) // nomor memuat kata
+                    ->orWhere('nama', 'like', $pola))); // atau nama memuat kata
+            })
+            ->when($status === 'selesai', fn (Builder $query) => $query->whereDoesntHave('detail', $belumKembali)) // semua sudah kembali
+            ->when($status === 'dipinjam', fn (Builder $query) => $query->whereHas('detail', $belumKembali)
+                ->where('tanggal_harus_kembali', '>=', $hariIni)) // belum kembali, belum lewat
+            ->when($status === 'terlambat', fn (Builder $query) => $query->whereHas('detail', $belumKembali)
+                ->where('tanggal_harus_kembali', '<', $hariIni)) // belum kembali, sudah lewat
             ->with('anggota') // muat anggota sekaligus agar tidak terjadi query N+1
             ->withCount([
                 'detail as koleksi_count', // jumlah koleksi di setiap peminjaman
@@ -122,5 +140,81 @@ class EloquentPeminjamanRepository implements PeminjamanRepositoryInterface
             'detail.koleksi', // koleksi setiap detail
             'detail.petugasPengembalian', // petugas penerima setiap detail
         ]);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function milikAnggota(Anggota $anggota): Collection
+    {
+        return Peminjaman::query()
+            ->where('anggota_id', $anggota->id) // hanya milik anggota ini (FR-31)
+            ->with([
+                'detail' => fn ($detail) => $detail->orderBy('koleksi_id'), // urutan detail tetap
+                'detail.koleksi', // judul koleksi
+            ])
+            ->orderByDesc('tanggal_pinjam') // terbaru di atas (indeks anggota_id, tanggal_pinjam)
+            ->orderByDesc('id')
+            ->get()
+            ->toBase();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function terlambat(int $batas): Collection
+    {
+        return $this->queryTerlambat()
+            ->with([
+                'anggota', // anggota peminjam
+                'detail' => fn ($detail) => $detail->whereNull('tanggal_kembali')->orderBy('koleksi_id'), // yang belum kembali saja
+                'detail.koleksi', // judul koleksi yang belum kembali
+            ])
+            ->orderBy('tanggal_harus_kembali') // paling lama terlambat di atas
+            ->orderBy('id')
+            ->limit($batas)
+            ->get()
+            ->toBase();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function ringkasan(): array
+    {
+        return [
+            'eksemplar_dipinjam' => DetailPeminjaman::query()->whereNull('tanggal_kembali')->count(), // memakai indeks tanggal_kembali
+            'peminjaman_terlambat' => $this->queryTerlambat()->count(), // peminjaman, bukan eksemplar
+        ];
+    }
+
+    /**
+     * Query peminjaman yang masih memiliki koleksi belum kembali setelah tanggal harus kembali.
+     *
+     * @return Builder<Peminjaman> Query peminjaman terlambat.
+     */
+    private function queryTerlambat(): Builder
+    {
+        return Peminjaman::query()
+            ->where('tanggal_harus_kembali', '<', today()->toDateString()) // sudah lewat tanggal harus kembali
+            ->whereHas('detail', fn (Builder $detail) => $detail->whereNull('tanggal_kembali')); // masih ada yang belum kembali
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function jumlahSejak(?string $sejak): array
+    {
+        $transaksi = Peminjaman::query()
+            ->when($sejak !== null, fn (Builder $query) => $query->where('tanggal_pinjam', '>=', $sejak)); // dalam periode
+
+        $eksemplar = DetailPeminjaman::query()
+            ->when($sejak !== null, fn (Builder $query) => $query
+                ->whereHas('peminjaman', fn (Builder $peminjaman) => $peminjaman->where('tanggal_pinjam', '>=', $sejak)));
+
+        return [
+            'transaksi' => $transaksi->count(), // jumlah peminjaman
+            'eksemplar' => $eksemplar->count(), // jumlah koleksi yang dipinjam
+        ];
     }
 }

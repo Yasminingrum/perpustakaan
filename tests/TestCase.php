@@ -29,6 +29,19 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Login sebagai Petugas Utama dari seeder.
+     *
+     * @return User Akun petugas utama.
+     */
+    protected function loginPetugasUtama(): User
+    {
+        $utama = User::query()->where('email', 'utama@perpus.test')->firstOrFail(); // akun dari seeder
+        $this->actingAs($utama);
+
+        return $utama;
+    }
+
+    /**
      * Login sebagai anggota dari seeder.
      *
      * @param  string  $email  Email anggota, bawaan anggota1@perpus.test.

@@ -1,4 +1,4 @@
-{{-- Daftar peminjaman dari yang terbaru beserta statusnya (FR-10, FR-15, Gambar 4.5). --}}
+{{-- Daftar peminjaman dari yang terbaru beserta statusnya, dengan pencarian anggota dan filter status (FR-10, FR-15, Gambar 4.5). --}}
 @extends('layouts.app')
 
 @section('judul', 'Daftar peminjaman')
@@ -9,9 +9,31 @@
         <a href="{{ route('peminjaman.create') }}" class="tombol">Catat peminjaman</a>
     </div>
 
+    <form method="GET" action="{{ route('peminjaman.index') }}" class="form-cari" role="search">
+        <label for="cari" class="sr-only">Cari nomor atau nama anggota</label>
+        <input type="search" id="cari" name="cari" value="{{ $filter['cari'] }}" placeholder="Cari nomor atau nama anggota">
+
+        <label for="status" class="sr-only">Status</label>
+        <select id="status" name="status">
+            <option value="">Semua status</option>
+            @foreach ($pilihanStatus as $nilai => $label)
+                <option value="{{ $nilai }}" @selected($filter['status'] === $nilai)>{{ $label }}</option>
+            @endforeach
+        </select>
+
+        <button type="submit" class="tombol">Cari</button>
+        @if ($adaFilter)
+            <a href="{{ route('peminjaman.index') }}" class="tombol tombol--garis">Hapus filter</a>
+        @endif
+    </form>
+
     @if ($peminjaman->total() === 0)
-        <p>Belum ada peminjaman.</p>
+        <p>{{ $adaFilter ? 'Peminjaman tidak ditemukan.' : 'Belum ada peminjaman.' }}</p>
     @else
+        <p class="redup kecil">
+            Menampilkan {{ $peminjaman->firstItem() }}–{{ $peminjaman->lastItem() }} dari {{ $peminjaman->total() }} peminjaman
+        </p>
+
         <div class="tabel-gulir">
             <table>
                 <thead>

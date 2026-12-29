@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\JenisKoleksi;
+use App\Models\JenisKoleksi;
 use App\Models\Koleksi;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -26,7 +26,8 @@ class KoleksiFactory extends Factory
             'pengarang' => fake()->name(),
             'penerbit' => fake()->company(),
             'tahun' => fake()->numberBetween(1990, (int) now()->year),
-            'jenis' => fake()->randomElement(JenisKoleksi::cases()),
+            'jenis_koleksi_id' => fn (): mixed => JenisKoleksi::query()->inRandomOrder()->value('id') // jenis yang sudah ada
+                ?? JenisKoleksi::factory(), // tabel jenis masih kosong: buat jenis baru
             'stok' => fake()->numberBetween(1, 5),
         ];
     }

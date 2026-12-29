@@ -7,6 +7,9 @@ namespace App\Enums;
  */
 enum Peran: string
 {
+    /** Petugas yang juga mengelola akun petugas lain. Hanya ada satu, dibuat oleh seeder. */
+    case PETUGAS_UTAMA = 'petugas_utama';
+
     /** Pegawai perpustakaan yang mencatat peminjaman dan mengelola data. */
     case PETUGAS = 'petugas';
 
@@ -21,6 +24,7 @@ enum Peran: string
     public function label(): string
     {
         return match ($this) { // pilih teks sesuai peran
+            self::PETUGAS_UTAMA => 'Petugas utama',
             self::PETUGAS => 'Petugas',
             self::ANGGOTA => 'Anggota',
         };

@@ -4,13 +4,14 @@ namespace App\Services;
 
 use App\Http\Requests\SimpanKoleksiRequest;
 use App\Models\Koleksi;
+use App\Repositories\Interfaces\JenisKoleksiRepositoryInterface;
 use App\Repositories\Interfaces\KoleksiRepositoryInterface;
 use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 use UnexpectedValueException;
 
 /**
- * Menulis data koleksi ke berkas CSV dan membacanya kembali (langkah 10, FR-23 sampai FR-25).
+ * Menulis data koleksi ke berkas CSV dan membacanya kembali (langkah 10, FR-24 sampai FR-26).
  */
 class KoleksiCsvService
 {
@@ -21,8 +22,12 @@ class KoleksiCsvService
      * Menerima repository melalui dependency injection.
      *
      * @param  KoleksiRepositoryInterface  $repositori  Akses data koleksi.
+     * @param  JenisKoleksiRepositoryInterface  $jenisRepositori  Pencarian jenis koleksi menurut nama.
      */
-    public function __construct(private KoleksiRepositoryInterface $repositori) {}
+    public function __construct(
+        private KoleksiRepositoryInterface $repositori,
+        private JenisKoleksiRepositoryInterface $jenisRepositori,
+    ) {}
 
     /**
      * Menulis seluruh koleksi ke berkas CSV yang sudah dibuka.
@@ -44,7 +49,7 @@ class KoleksiCsvService
                 $koleksi->pengarang,
                 $koleksi->penerbit,
                 $koleksi->tahun,
-                $koleksi->jenis->value, // simpan nilai enum, misalnya "buku"
+                $koleksi->jenis->nama, // simpan nama jenis, misalnya "Buku"
                 $koleksi->stok,
             ], ',', '"', '');
             $jumlah++; // tambah penghitung
@@ -93,6 +98,7 @@ class KoleksiCsvService
 
                 $data = $this->petakanBaris($baris); // ubah array berindeks menjadi array bernama kolom
                 $alasan = $this->periksaBaris($data); // daftar kesalahan baris ini
+                $jenisKoleksiId = $this->cariJenis($data['jenis'], $alasan); // nama jenis menjadi id (FR-21)
 
                 if ($alasan === [] && $this->repositori->cariKode((string) $data['kode']) !== null) { // kode sudah ada
                     $alasan[] = 'Kode koleksi sudah digunakan.';
@@ -104,6 +110,8 @@ class KoleksiCsvService
                     continue;
                 }
 
+                unset($data['jenis']); // kolom jenis diganti id-nya
+                $data['jenis_koleksi_id'] = $jenisKoleksiId;
                 $this->repositori->simpan($data); // baris benar: INSERT koleksi
                 $berhasil++; // tambah penghitung
             }
@@ -122,9 +130,38 @@ class KoleksiCsvService
      */
     private function periksaBaris(array $data): array
     {
-        $validator = Validator::make($data, SimpanKoleksiRequest::aturanDasar(), SimpanKoleksiRequest::pesan()); // aturan bersama
+        $aturan = SimpanKoleksiRequest::aturanDasar(); // aturan bersama dengan form
+        unset($aturan['jenis_koleksi_id']); // jenis di CSV berupa nama, diperiksa di cariJenis()
+
+        $validator = Validator::make($data, $aturan, SimpanKoleksiRequest::pesan());
 
         return array_values($validator->errors()->all()); // semua pesan kesalahan
+    }
+
+    /**
+     * Mencari id jenis koleksi dari nama di CSV, tanpa membedakan huruf besar dan kecil.
+     *
+     * @param  string|null  $nama  Nama jenis dari berkas.
+     * @param  list<string>  $alasan  Daftar kesalahan baris; ditambah jika jenis kosong atau tidak terdaftar.
+     * @return int|null Id jenis, atau null jika tidak ditemukan.
+     */
+    private function cariJenis(?string $nama, array &$alasan): ?int
+    {
+        if ($nama === null) { // kolom jenis kosong
+            $alasan[] = 'Jenis koleksi wajib diisi.';
+
+            return null;
+        }
+
+        $jenis = $this->jenisRepositori->cariNama($nama); // cocokkan dengan tabel jenis_koleksi
+
+        if ($jenis === null) { // nama tidak ada di tabel
+            $alasan[] = "Jenis \"{$nama}\" tidak terdaftar.";
+
+            return null;
+        }
+
+        return $jenis->id;
     }
 
     /**
@@ -140,10 +177,6 @@ class KoleksiCsvService
         foreach (self::KOLOM as $indeks => $kolom) { // pengulangan setiap kolom
             $nilai = isset($baris[$indeks]) ? trim((string) $baris[$indeks]) : ''; // nilai kolom, dirapikan
             $data[$kolom] = $nilai === '' ? null : $nilai; // kosong menjadi null
-        }
-
-        if ($data['jenis'] !== null) { // jenis tidak membedakan huruf besar dan kecil
-            $data['jenis'] = strtolower($data['jenis']);
         }
 
         return $data;

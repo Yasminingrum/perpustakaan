@@ -28,7 +28,7 @@ class KoleksiTest extends TestCase
             'pengarang' => 'Pengarang Uji G',
             'penerbit' => 'Penerbit Uji',
             'tahun' => 2024,
-            'jenis' => 'buku',
+            'jenis_koleksi_id' => 1, // Buku dari seeder
             'stok' => 4,
         ], $ubah);
     }
@@ -146,7 +146,8 @@ class KoleksiTest extends TestCase
             ->assertSee('2 baris berhasil diimpor.')
             ->assertSee('Baris 4: Kode koleksi sudah digunakan.')
             ->assertSee('Baris 5: Judul wajib diisi.')
-            ->assertSee('Baris 6: Stok tidak boleh kurang dari 0.');
+            ->assertSee('Baris 6: Stok tidak boleh kurang dari 0.')
+            ->assertSee('Baris 7: Jenis &quot;Kaset&quot; tidak terdaftar.', false);
     }
 
     /** TC-70 dan TC-71: judul kolom salah dan berkas bukan CSV. */

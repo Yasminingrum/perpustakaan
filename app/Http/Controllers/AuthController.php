@@ -39,7 +39,9 @@ class AuthController extends Controller
         $password = DatabaseSeeder::PASSWORD; // password semua akun uji
 
         return [
+            ['label' => 'Petugas utama', 'email' => 'utama@perpus.test', 'password' => $password],
             ['label' => 'Petugas', 'email' => 'petugas@perpus.test', 'password' => $password],
+            ['label' => 'Petugas 2', 'email' => 'petugas2@perpus.test', 'password' => $password],
             ['label' => 'Anggota 1', 'email' => 'anggota1@perpus.test', 'password' => $password],
             ['label' => 'Anggota 2', 'email' => 'anggota2@perpus.test', 'password' => $password],
             ['label' => 'Anggota 3', 'email' => 'anggota3@perpus.test', 'password' => $password],
@@ -47,10 +49,10 @@ class AuthController extends Controller
     }
 
     /**
-     * Memeriksa email dan password, lalu membuka halaman awal sesuai peran.
+     * Memeriksa email, password, dan status akun, lalu membuka dashboard (FR-01).
      *
      * @param  Request  $request  Permintaan berisi email dan password.
-     * @return RedirectResponse Ke daftar peminjaman (petugas), katalog (anggota), atau kembali ke login.
+     * @return RedirectResponse Ke dashboard, atau kembali ke login.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -68,12 +70,20 @@ class AuthController extends Controller
                 ->onlyInput('email'); // email tetap terisi, password dikosongkan
         }
 
+        /** @var User $user */
+        $user = Auth::user(); // pengguna yang password-nya cocok
+
+        if (! $user->aktif) { // akun dinonaktifkan petugas utama
+            Auth::logout(); // batalkan login
+
+            return back()
+                ->withErrors(['email' => 'Akun ini tidak aktif.'])
+                ->onlyInput('email');
+        }
+
         $request->session()->regenerate(); // buat ulang session untuk mencegah pencurian session
 
-        /** @var User $user */
-        $user = $request->user(); // pengguna yang baru login
-
-        return redirect()->route($user->adalahPetugas() ? 'peminjaman.index' : 'katalog.index'); // halaman awal per peran
+        return redirect()->route('dashboard'); // dashboard sesuai peran
     }
 
     /**

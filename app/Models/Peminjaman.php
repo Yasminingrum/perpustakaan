@@ -32,6 +32,9 @@ class Peminjaman extends ModelPerpustakaan
     /** Lama pinjam dalam hari (soal FR.IA.02). */
     public const LAMA_PINJAM = 7;
 
+    /** Sisa hari paling banyak agar pinjaman ditandai segera jatuh tempo (BAB 1.4). */
+    public const BATAS_SEGERA = 2;
+
     /**
      * Nama tabel peminjaman.
      *
@@ -138,6 +141,55 @@ class Peminjaman extends ModelPerpustakaan
         }
 
         return StatusPeminjaman::DIPINJAM; // masih dalam masa pinjam
+    }
+
+    /**
+     * Menghitung sisa hari sampai tanggal harus kembali (BAB 7.4).
+     *
+     * @param  CarbonInterface|null  $hariIni  Tanggal acuan, bawaan hari ini.
+     * @return int Sisa hari; 0 berarti jatuh tempo hari ini, negatif berarti sudah lewat.
+     */
+    public function sisaHari(?CarbonInterface $hariIni = null): int
+    {
+        $hariIni = CarbonImmutable::parse($hariIni ?? CarbonImmutable::today())->startOfDay(); // abaikan jam
+
+        return (int) $hariIni->diffInDays($this->tanggal_harus_kembali, false); // tanggal harus kembali dikurangi hari ini
+    }
+
+    /**
+     * Memeriksa apakah peminjaman segera jatuh tempo: masih ada yang belum kembali dan sisanya 0 sampai 2 hari (FR-32).
+     *
+     * Tanda ini bukan status baru; peminjamannya tetap berstatus Dipinjam.
+     *
+     * @param  CarbonInterface|null  $hariIni  Tanggal acuan, bawaan hari ini.
+     * @return bool True jika segera jatuh tempo.
+     */
+    public function segeraJatuhTempo(?CarbonInterface $hariIni = null): bool
+    {
+        if ($this->jumlahBelumKembali() === 0) { // semua sudah kembali: tidak perlu tanda
+            return false;
+        }
+
+        $sisa = $this->sisaHari($hariIni); // sisa hari sampai harus kembali
+
+        return $sisa >= 0 && $sisa <= self::BATAS_SEGERA; // 2, 1, atau 0 hari lagi
+    }
+
+    /**
+     * Teks sisa waktu untuk ditampilkan, misalnya "2 hari lagi", "hari ini", atau "lewat 3 hari".
+     *
+     * @param  CarbonInterface|null  $hariIni  Tanggal acuan, bawaan hari ini.
+     * @return string Keterangan sisa waktu.
+     */
+    public function keteranganSisa(?CarbonInterface $hariIni = null): string
+    {
+        $sisa = $this->sisaHari($hariIni); // sisa hari sampai harus kembali
+
+        return match (true) { // pilih teks sesuai sisa hari
+            $sisa > 0 => $sisa.' hari lagi',
+            $sisa === 0 => 'hari ini',
+            default => 'lewat '.abs($sisa).' hari',
+        };
     }
 
     /**

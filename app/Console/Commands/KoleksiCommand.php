@@ -2,14 +2,14 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\JenisKoleksi;
 use App\Http\Requests\SimpanKoleksiRequest;
+use App\Services\JenisKoleksiService;
 use App\Services\KoleksiService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Perintah terminal untuk memasukkan koleksi dari keyboard (FR-26, FR-27, langkah 7 dan 9).
+ * Perintah terminal untuk memasukkan koleksi dari keyboard (langkah 7 dan 9).
  *
  * Koleksi yang baru dimasukkan ditampung di array dua dimensi, diurutkan menurut judul,
  * lalu ditampilkan di layar beserta jumlahnya.
@@ -34,10 +34,19 @@ class KoleksiCommand extends Command
      * Menjalankan perintah.
      *
      * @param  KoleksiService  $koleksiService  Aturan bisnis koleksi, disuntikkan oleh Laravel.
+     * @param  JenisKoleksiService  $jenisKoleksiService  Pilihan jenis koleksi.
      * @return int Kode keluar: 0 berarti berhasil.
      */
-    public function handle(KoleksiService $koleksiService): int
+    public function handle(KoleksiService $koleksiService, JenisKoleksiService $jenisKoleksiService): int
     {
+        $pilihanJenis = $jenisKoleksiService->daftar()->pluck('id', 'nama')->all(); // nama => id, urut nama
+
+        if ($pilihanJenis === []) { // koleksi wajib berjenis
+            $this->error('Belum ada jenis koleksi. Tambahkan jenis koleksi terlebih dahulu.');
+
+            return self::FAILURE;
+        }
+
         /**
          * Array dua dimensi: dimensi pertama berindeks angka (satu baris per koleksi),
          * dimensi kedua berindeks nama kolom. Panjangnya bertambah setiap kali koleksi disimpan.
@@ -55,7 +64,7 @@ class KoleksiCommand extends Command
                 'pengarang' => $this->tanya('Pengarang', 'pengarang'),
                 'penerbit' => $this->tanya('Penerbit (boleh kosong)', 'penerbit'),
                 'tahun' => $this->tanya('Tahun terbit (boleh kosong)', 'tahun'),
-                'jenis' => $this->choice('Jenis', JenisKoleksi::nilai(), 0), // pilihan jenis, bawaan buku
+                'jenis_koleksi_id' => $pilihanJenis[$this->choice('Jenis', array_keys($pilihanJenis), 0)], // nama dipilih, id disimpan
                 'stok' => $this->tanya('Stok', 'stok', '1'), // bawaan 1 eksemplar
             ];
 
@@ -65,7 +74,7 @@ class KoleksiCommand extends Command
                 'kode' => $koleksi->kode,
                 'judul' => $koleksi->judul,
                 'pengarang' => $koleksi->pengarang,
-                'jenis' => $koleksi->jenis->label(),
+                'jenis' => $koleksi->jenis->nama,
                 'stok' => $koleksi->stok,
             ];
 
