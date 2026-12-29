@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Repositories\Interfaces;
+
+use App\Exceptions\StokHabisException;
+use App\Exceptions\SudahDikembalikanException;
+use App\Models\Peminjaman;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+/**
+ * Kontrak akses data peminjaman dan pengembalian.
+ * Service hanya mengenal interface ini, sehingga cara penyimpanan dapat diganti.
+ */
+interface PeminjamanRepositoryInterface
+{
+    /**
+     * Mengambil daftar peminjaman dari yang terbaru.
+     *
+     * @param  int  $perHalaman  Jumlah baris per halaman.
+     * @return LengthAwarePaginator<int, Peminjaman> Halaman daftar peminjaman.
+     */
+    public function daftar(int $perHalaman): LengthAwarePaginator;
+
+    /**
+     * Menyimpan peminjaman dan seluruh detailnya dalam satu transaksi, setelah memeriksa stok.
+     *
+     * @param  array{anggota_id: int, petugas_id: int, tanggal_pinjam: string, tanggal_harus_kembali: string}  $data  Data peminjaman.
+     * @param  list<int>  $koleksiIds  Id koleksi yang dipinjam.
+     * @return Peminjaman Peminjaman yang tersimpan.
+     *
+     * @throws StokHabisException Jika salah satu koleksi habis.
+     */
+    public function simpan(array $data, array $koleksiIds): Peminjaman;
+
+    /**
+     * Mencatat pengembalian koleksi tertentu dari sebuah peminjaman.
+     *
+     * @param  Peminjaman  $peminjaman  Peminjaman yang koleksinya dikembalikan.
+     * @param  list<int>  $koleksiIds  Id koleksi yang dikembalikan.
+     * @param  string  $tanggalKembali  Tanggal kembali (Y-m-d).
+     * @param  int  $petugasId  Id petugas penerima.
+     * @return Peminjaman Peminjaman yang sudah diperbarui.
+     *
+     * @throws SudahDikembalikanException Jika ada koleksi yang sudah dikembalikan.
+     */
+    public function kembalikan(Peminjaman $peminjaman, array $koleksiIds, string $tanggalKembali, int $petugasId): Peminjaman;
+
+    /**
+     * Memuat seluruh data untuk halaman rincian peminjaman.
+     *
+     * @param  Peminjaman  $peminjaman  Peminjaman yang akan ditampilkan.
+     * @return Peminjaman Peminjaman dengan relasi anggota, petugas, dan detail.
+     */
+    public function rincian(Peminjaman $peminjaman): Peminjaman;
+}

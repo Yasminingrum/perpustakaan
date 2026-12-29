@@ -1,0 +1,178 @@
+/*
+ * Gaya tampilan Aplikasi Perpustakaan.
+ * CSS biasa tanpa build tool, responsif untuk laptop dan HP lebar 360 piksel (RNF-06).
+ */
+
+:root {
+    --warna-utama: #2f5d7c;        /* tombol utama dan tautan */
+    --warna-utama-gelap: #234862;  /* tombol saat disorot */
+    --warna-nav: #e6eef5;          /* latar menu atas */
+    --warna-garis: #c9d6e2;        /* garis tabel dan kotak */
+    --warna-kepala-tabel: #eef3f8; /* latar judul kolom */
+    --warna-teks: #1f2933;         /* teks utama */
+    --warna-redup: #5f6b7a;        /* teks keterangan */
+    --warna-galat: #b42318;        /* pesan kesalahan */
+    --warna-sukses: #146c2e;       /* pesan berhasil */
+    --sudut: 6px;                  /* lengkung sudut */
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--warna-teks);
+    background: #f7f9fb;
+}
+
+a { color: var(--warna-utama); }
+h1 { font-size: 1.4rem; margin: 0 0 1rem; }
+h2 { font-size: 1.1rem; margin: 1.5rem 0 .75rem; }
+
+/* ---------- Menu atas ---------- */
+.nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1.25rem;
+    padding: .75rem 1.25rem;
+    background: var(--warna-nav);
+    border-bottom: 1px solid var(--warna-garis);
+}
+.nav__merek { font-weight: 700; color: var(--warna-teks); text-decoration: none; }
+.nav__menu { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; margin: 0; padding: 0; }
+.nav__menu a { color: var(--warna-teks); text-decoration: none; padding: .15rem 0; }
+.nav__menu a.aktif { border-bottom: 2px solid var(--warna-utama); }
+.nav__akun { margin-left: auto; display: flex; align-items: center; gap: 1rem; }
+.nav__akun form { margin: 0; }
+.tombol-teks {
+    background: none; border: 0; padding: 0; font: inherit; color: var(--warna-teks); cursor: pointer;
+}
+.tombol-teks:hover, .tombol-teks:focus { text-decoration: underline; }
+
+/* ---------- Kerangka halaman ---------- */
+.wadah {
+    max-width: 1100px;
+    margin: 1.25rem auto;
+    padding: 1.25rem;
+    background: #fff;
+    border: 1px solid var(--warna-garis);
+    border-radius: var(--sudut);
+}
+.wadah--sempit { max-width: 460px; }
+.kepala-halaman { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.kepala-halaman h1 { margin: 0; }
+.grup-tombol { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.redup { color: var(--warna-redup); }
+.kecil { font-size: .88rem; }
+
+/* ---------- Tombol ---------- */
+.tombol {
+    display: inline-block;
+    padding: .45rem .9rem;
+    border: 1px solid var(--warna-utama);
+    border-radius: var(--sudut);
+    background: var(--warna-utama);
+    color: #fff;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.3;
+}
+.tombol:hover, .tombol:focus { background: var(--warna-utama-gelap); }
+.tombol--garis { background: #fff; color: var(--warna-utama); }
+.tombol--garis:hover, .tombol--garis:focus { background: var(--warna-nav); }
+.tombol--bahaya { background: #fff; border-color: var(--warna-galat); color: var(--warna-galat); }
+.tombol--kecil { padding: .2rem .55rem; font-size: .88rem; }
+:focus-visible { outline: 3px solid #8ab4d6; outline-offset: 2px; }
+
+/* ---------- Form ---------- */
+.isian { margin-bottom: 1rem; }
+.isian label, .label { display: block; font-weight: 600; margin-bottom: .3rem; }
+.isian input[type=text], .isian input[type=email], .isian input[type=password],
+.isian input[type=number], .isian input[type=date], .isian input[type=search],
+.isian select, .isian textarea {
+    width: 100%;
+    max-width: 520px;
+    padding: .45rem .6rem;
+    border: 1px solid var(--warna-garis);
+    border-radius: var(--sudut);
+    font: inherit;
+    background: #fff;
+}
+.isian input[readonly] { background: #eef1f4; color: var(--warna-redup); }
+.isian--salah input, .isian--salah select { border-color: var(--warna-galat); }
+.pesan-galat { color: var(--warna-galat); font-size: .88rem; margin-top: .25rem; }
+.petunjuk { color: var(--warna-redup); font-size: .88rem; margin-top: .25rem; }
+.baris-isian { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.baris-isian > .isian { flex: 1 1 220px; }
+.baris-koleksi { display: flex; gap: .5rem; align-items: center; margin-bottom: .5rem; max-width: 520px; }
+.baris-koleksi select { flex: 1; min-width: 0; }
+.form-cari { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.form-cari input { flex: 1 1 220px; max-width: 420px; padding: .45rem .6rem; border: 1px solid var(--warna-garis); border-radius: var(--sudut); font: inherit; }
+.form-impor { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.form-impor input[type=file] { max-width: 230px; font-size: .88rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Gelembung akun uji di halaman login ---------- */
+.akun-uji { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px dashed var(--warna-garis); }
+.akun-uji__daftar { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.gelembung {
+    padding: .3rem .85rem;
+    border: 1px solid var(--warna-garis);
+    border-radius: 999px;
+    background: var(--warna-nav);
+    color: var(--warna-teks);
+    font: inherit;
+    font-size: .9rem;
+    cursor: pointer;
+}
+.gelembung:hover, .gelembung:focus { border-color: var(--warna-utama); }
+.gelembung--aktif { background: var(--warna-utama); border-color: var(--warna-utama); color: #fff; }
+
+/* ---------- Pesan ---------- */
+.kotak-pesan { padding: .65rem .9rem; border-radius: var(--sudut); margin-bottom: 1rem; border: 1px solid; }
+.kotak-pesan--sukses { color: var(--warna-sukses); background: #ecf8ef; border-color: #b7e1c1; }
+.kotak-pesan--galat { color: var(--warna-galat); background: #fdf0ef; border-color: #f2c2bd; }
+.kotak-pesan ul { margin: .35rem 0 0; padding-left: 1.2rem; }
+
+/* ---------- Tabel ---------- */
+.tabel-gulir { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .5rem .6rem; border: 1px solid var(--warna-garis); text-align: left; vertical-align: top; }
+th { background: var(--warna-kepala-tabel); font-weight: 600; }
+td.aksi { white-space: nowrap; }
+td.aksi form { display: inline; }
+
+/* ---------- Lencana status ---------- */
+.lencana { display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+.lencana--habis, .lencana--terlambat { background: #fdecea; color: var(--warna-galat); }
+.lencana--dipinjam { background: #e8f0fb; color: #1d4f91; }
+.lencana--selesai { background: #e7f6eb; color: var(--warna-sukses); }
+
+/* ---------- Kartu koleksi untuk HP ---------- */
+.daftar-kartu { display: none; list-style: none; padding: 0; margin: 0; }
+.kartu { border: 1px solid var(--warna-garis); border-radius: var(--sudut); padding: .75rem; margin-bottom: .6rem; }
+.kartu__judul { font-weight: 700; }
+
+/* ---------- Pembagian halaman ---------- */
+.paginasi { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: 1rem; list-style: none; padding: 0; }
+.paginasi a, .paginasi span {
+    display: inline-block; min-width: 2.2rem; text-align: center;
+    padding: .3rem .65rem; border: 1px solid var(--warna-garis); border-radius: var(--sudut); text-decoration: none;
+}
+.paginasi .aktif span { background: var(--warna-utama); border-color: var(--warna-utama); color: #fff; }
+.paginasi .mati span { color: #a0aab4; }
+
+/* ---------- Layar HP ---------- */
+@media (max-width: 640px) {
+    body { font-size: 15px; }
+    .wadah { margin: 0; border: 0; border-radius: 0; padding: 1rem; }
+    .nav { padding: .65rem 1rem; }
+    .nav__akun { margin-left: 0; width: 100%; justify-content: space-between; }
+    .tabel-katalog { display: none; }        /* katalog memakai kartu di HP */
+    .daftar-kartu { display: block; }
+    th, td { padding: .4rem; }
+}
