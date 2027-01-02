@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property array{anggota: string, tanggal_pinjam: string, tanggal_harus_kembali: string, koleksi: list<string>}|null $sesudah
  * @property CarbonImmutable $created_at
  * @property-read User $petugas
+ * @property-read Peminjaman|null $peminjaman
  */
 class RiwayatPeminjaman extends Model
 {
@@ -63,6 +64,16 @@ class RiwayatPeminjaman extends Model
             'sebelum' => 'array', // JSON menjadi array
             'sesudah' => 'array',
         ];
+    }
+
+    /**
+     * Peminjaman yang dicatat riwayatnya; null jika sudah dibatalkan.
+     *
+     * @return BelongsTo<Peminjaman, $this>
+     */
+    public function peminjaman(): BelongsTo
+    {
+        return $this->belongsTo(Peminjaman::class); // lewat peminjaman_id, tanpa FK
     }
 
     /**

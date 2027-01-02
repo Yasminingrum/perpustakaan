@@ -196,6 +196,23 @@ class UbahPeminjamanTest extends TestCase
             ->assertSee('A002 – Anggota Uji Dua');
     }
 
+    /** Riwayat hanya menautkan peminjaman yang masih ada, termasuk pada baris perubahan sebelum pembatalan. */
+    public function test_riwayat_tidak_menautkan_peminjaman_yang_dibatalkan(): void
+    {
+        $this->loginPetugas();
+        $tautan = 'href="'.route('peminjaman.show', 1).'"';
+        $this->put(route('peminjaman.update', 1), $this->dataUbah(['tanggal_pinjam' => '2026-01-04']))->assertSessionHasNoErrors();
+
+        $this->get(route('peminjaman.riwayat'))->assertOk()->assertSee($tautan, false); // masih ada: ditautkan
+
+        $this->delete(route('peminjaman.destroy', 1), ['alasan' => 'Tercatat dua kali.'])->assertSessionHasNoErrors();
+
+        $this->get(route('peminjaman.riwayat'))->assertOk()
+            ->assertSee('Diubah')
+            ->assertSee('No. 1')
+            ->assertDontSee($tautan, false); // sudah dihapus: hanya nomornya
+    }
+
     /** Alasan pembatalan wajib diisi; galatnya terpisah dari form pengembalian. */
     public function test_batalkan_tanpa_alasan(): void
     {

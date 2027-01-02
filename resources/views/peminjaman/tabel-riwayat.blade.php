@@ -19,10 +19,11 @@
                     <td>{{ $item->created_at->format('d/m/Y H:i') }}</td>
                     @if ($tampilkanPeminjaman)
                         <td>
-                            @if ($item->aksi === \App\Enums\AksiRiwayat::BATAL)
+                            {{-- Peminjaman yang sudah dibatalkan tidak punya halaman rincian --}}
+                            @if ($item->peminjaman === null)
                                 No. {{ $item->peminjaman_id }}
                             @else
-                                <a href="{{ route('peminjaman.show', $item->peminjaman_id) }}">No. {{ $item->peminjaman_id }}</a>
+                                <a href="{{ route('peminjaman.show', $item->peminjaman) }}">No. {{ $item->peminjaman_id }}</a>
                             @endif
                             <div class="redup kecil">{{ $item->sebelum['anggota'] }}</div>
                         </td>

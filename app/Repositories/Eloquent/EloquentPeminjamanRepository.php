@@ -284,7 +284,7 @@ class EloquentPeminjamanRepository implements PeminjamanRepositoryInterface
     public function semuaRiwayat(int $perHalaman): LengthAwarePaginator
     {
         return RiwayatPeminjaman::query()
-            ->with('petugas')
+            ->with(['petugas', 'peminjaman']) // peminjaman kosong jika sudah dibatalkan
             ->orderByDesc('created_at') // terbaru di atas
             ->orderByDesc('id')
             ->paginate($perHalaman);

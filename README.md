@@ -72,7 +72,7 @@ Stok tersedia tidak disimpan sebagai kolom. Nilainya dihitung dari `stok` dikura
 | `riwayat_peminjaman` | Catatan perubahan dan pembatalan peminjaman: petugas, aksi, alasan, isi sebelum dan sesudah (JSON) |
 | `sessions` | Session login |
 
-Aturan penting juga dijaga di basis data: kunci asing, indeks unik, dan CHECK constraint (misalnya tanggal kembali tidak sebelum tanggal pinjam).
+Aturan penting juga dijaga di basis data: kunci asing, indeks unik, dan CHECK constraint (misalnya tanggal harus kembali tidak sebelum tanggal pinjam).
 
 ## Instalasi
 
