@@ -5,7 +5,11 @@
 @section('kelas-wadah', 'wadah--sempit')
 
 @section('isi')
-    <h1>Masuk</h1>
+    <div class="kepala-login">
+        @include('partials.logo')
+        <h1>Masuk</h1>
+        <p class="redup kecil">Masuk dengan email dan password akun perpustakaan Anda.</p>
+    </div>
 
     <form method="POST" action="{{ url('/login') }}" novalidate>
         @csrf
@@ -22,7 +26,7 @@
             @error('password') <div class="pesan-galat">{{ $message }}</div> @enderror
         </div>
 
-        <button type="submit" class="tombol" id="tombol-masuk">Masuk</button>
+        <button type="submit" class="tombol tombol--penuh" id="tombol-masuk">Masuk</button>
     </form>
 
     @if ($akunUji !== [])

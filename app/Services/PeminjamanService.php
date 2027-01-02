@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Exceptions\PeminjamanTerkunciException;
 use App\Exceptions\StokHabisException;
 use App\Models\Anggota;
 use App\Models\Peminjaman;
+use App\Models\RiwayatPeminjaman;
 use App\Repositories\Interfaces\PeminjamanRepositoryInterface;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -69,6 +71,69 @@ class PeminjamanService
             'tanggal_pinjam' => $tanggal->toDateString(),
             'tanggal_harus_kembali' => $harusKembali->toDateString(),
         ], $koleksiIds); // stok diperiksa di dalam transaksi repository
+    }
+
+    /**
+     * Mengubah anggota, koleksi, dan tanggal pinjam; tanggal harus kembali dihitung ulang.
+     *
+     * Perubahan dicatat di riwayat beserta alasannya. Hanya boleh selama belum ada koleksi yang kembali.
+     *
+     * @param  Peminjaman  $peminjaman  Peminjaman yang diubah.
+     * @param  int  $anggotaId  Id anggota peminjam.
+     * @param  list<int>  $koleksiIds  Seluruh koleksi sesudah diubah.
+     * @param  string  $tanggalPinjam  Tanggal pinjam (Y-m-d).
+     * @param  int  $petugasId  Petugas yang mengubah.
+     * @param  string  $alasan  Alasan perubahan.
+     * @return bool True jika ada perubahan; false jika isinya sama seperti sebelumnya.
+     *
+     * @throws PeminjamanTerkunciException Jika sudah ada koleksi yang dikembalikan.
+     * @throws StokHabisException Jika koleksi tambahan habis.
+     */
+    public function ubah(Peminjaman $peminjaman, int $anggotaId, array $koleksiIds, string $tanggalPinjam, int $petugasId, string $alasan): bool
+    {
+        $tanggal = CarbonImmutable::parse($tanggalPinjam)->startOfDay();
+
+        return $this->repositori->ubah($peminjaman, [
+            'anggota_id' => $anggotaId,
+            'tanggal_pinjam' => $tanggal->toDateString(),
+            'tanggal_harus_kembali' => $this->hitungTanggalHarusKembali($tanggal)->toDateString(), // tetap 7 hari
+        ], $koleksiIds, $petugasId, trim($alasan));
+    }
+
+    /**
+     * Membatalkan peminjaman yang salah catat. Isinya tetap tersimpan di riwayat.
+     *
+     * @param  Peminjaman  $peminjaman  Peminjaman yang dibatalkan.
+     * @param  int  $petugasId  Petugas yang membatalkan.
+     * @param  string  $alasan  Alasan pembatalan.
+     *
+     * @throws PeminjamanTerkunciException Jika sudah ada koleksi yang dikembalikan.
+     */
+    public function batalkan(Peminjaman $peminjaman, int $petugasId, string $alasan): void
+    {
+        $this->repositori->batalkan($peminjaman, $petugasId, trim($alasan));
+    }
+
+    /**
+     * Riwayat perubahan satu peminjaman, dari yang terbaru.
+     *
+     * @param  Peminjaman  $peminjaman  Peminjaman yang dilihat.
+     * @return Collection<int, RiwayatPeminjaman> Riwayat beserta petugasnya.
+     */
+    public function riwayat(Peminjaman $peminjaman): Collection
+    {
+        return $this->repositori->riwayat($peminjaman);
+    }
+
+    /**
+     * Seluruh riwayat perubahan dan pembatalan, dari yang terbaru.
+     *
+     * @param  int  $perHalaman  Jumlah baris per halaman.
+     * @return LengthAwarePaginator<int, RiwayatPeminjaman> Halaman riwayat.
+     */
+    public function semuaRiwayat(int $perHalaman = 20): LengthAwarePaginator
+    {
+        return $this->repositori->semuaRiwayat($perHalaman);
     }
 
     /**

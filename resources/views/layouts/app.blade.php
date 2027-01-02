@@ -7,9 +7,12 @@
     <title>@yield('judul', 'Perpustakaan') – Perpustakaan</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
+<body @class(['halaman-tamu' => ! auth()->check()])>
     <header class="nav">
-        <a class="nav__merek" href="{{ url('/') }}">Perpustakaan</a>
+        <a class="nav__merek" href="{{ url('/') }}">
+            @include('partials.logo')
+            <span>Perpustakaan</span>
+        </a>
 
         @auth
             {{-- Menu hanya menampilkan halaman yang boleh dibuka oleh peran pengguna --}}
@@ -32,7 +35,12 @@
             </nav>
 
             <div class="nav__akun">
-                <span>{{ auth()->user()->nama }}</span>
+                {{-- Inisial nama sebagai avatar, nama, dan peran pengguna --}}
+                <span class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->nama, 0, 1)) }}</span>
+                <span class="nav__pengguna">
+                    <span class="nav__nama">{{ auth()->user()->nama }}</span>
+                    <span class="nav__peran">{{ auth()->user()->peran->label() }}</span>
+                </span>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="tombol-teks">Keluar</button>

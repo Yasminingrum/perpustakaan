@@ -21,6 +21,8 @@ Aplikasi web untuk mengelola perpustakaan: katalog koleksi, pencatatan peminjama
   - Anggota dan koleksi dicari sambil mengetik (nomor/nama, kode/judul/pengarang). Kode yang sama persis dengan ketikan selalu muncul paling atas, sehingga pencarian juga bisa dilakukan dengan scan barcode lalu Enter.
   - Stok diperiksa di dalam transaksi dengan penguncian baris: jika ada satu koleksi yang habis, seluruh peminjaman ditolak.
   - Daftar peminjaman dapat dicari menurut anggota dan disaring menurut status.
+  - Peminjaman dapat **diubah** (anggota, koleksi, tanggal pinjam) atau **dibatalkan** jika salah catat, selama belum ada koleksi yang dikembalikan. Alasan wajib diisi.
+  - Setiap perubahan dan pembatalan dicatat di **riwayat**: petugas, waktu, alasan, serta isi sebelum dan sesudahnya. Dengan begitu, menggeser tanggal tidak dapat menghapus jejak keterlambatan.
 - **Pengembalian**: sebagian atau seluruh koleksi dari satu peminjaman. Koleksi yang sudah kembali tidak dapat dikembalikan dua kali.
 - **Koleksi**:
   - Tambah, ubah, dan hapus koleksi. Stok tidak boleh lebih kecil dari jumlah yang sedang dipinjam, dan koleksi yang pernah dipinjam tidak dapat dihapus.
@@ -32,7 +34,7 @@ Aplikasi web untuk mengelola perpustakaan: katalog koleksi, pencatatan peminjama
 - Semua fitur petugas.
 - **Kelola petugas**: tambah, ubah, aktifkan/nonaktifkan, dan hapus akun petugas.
   - Akun sendiri tidak dapat dinonaktifkan atau dihapus.
-  - Petugas yang sudah tercatat di transaksi tidak dapat dihapus, hanya dinonaktifkan.
+  - Petugas yang sudah tercatat di transaksi (mencatat, menerima pengembalian, atau mengubah peminjaman) tidak dapat dihapus, hanya dinonaktifkan.
 
 ## Teknologi
 
@@ -67,6 +69,7 @@ Stok tersedia tidak disimpan sebagai kolom. Nilainya dihitung dari `stok` dikura
 | `koleksi` | Kode, judul, pengarang, penerbit, tahun, jenis, stok |
 | `peminjaman` | Anggota, petugas pencatat, tanggal pinjam, tanggal harus kembali |
 | `detail_peminjaman` | Koleksi per peminjaman, tanggal kembali, petugas pengembalian |
+| `riwayat_peminjaman` | Catatan perubahan dan pembatalan peminjaman: petugas, aksi, alasan, isi sebelum dan sesudah (JSON) |
 | `sessions` | Session login |
 
 Aturan penting juga dijaga di basis data: kunci asing, indeks unik, dan CHECK constraint (misalnya tanggal kembali tidak sebelum tanggal pinjam).

@@ -5,6 +5,7 @@ namespace App\Repositories\Eloquent;
 use App\Enums\Peran;
 use App\Models\DetailPeminjaman;
 use App\Models\Peminjaman;
+use App\Models\RiwayatPeminjaman;
 use App\Models\User;
 use App\Repositories\Interfaces\PetugasRepositoryInterface;
 use Illuminate\Support\Collection;
@@ -71,6 +72,7 @@ class EloquentPetugasRepository implements PetugasRepositoryInterface
     public function pernahTercatat(User $petugas): bool
     {
         return Peminjaman::query()->where('petugas_id', $petugas->id)->exists() // pernah mencatat peminjaman
-            || DetailPeminjaman::query()->where('petugas_pengembalian_id', $petugas->id)->exists(); // atau menerima pengembalian
+            || DetailPeminjaman::query()->where('petugas_pengembalian_id', $petugas->id)->exists() // atau menerima pengembalian
+            || RiwayatPeminjaman::query()->where('petugas_id', $petugas->id)->exists(); // atau mengubah/membatalkan peminjaman
     }
 }

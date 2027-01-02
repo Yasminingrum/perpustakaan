@@ -193,6 +193,20 @@ class Peminjaman extends ModelPerpustakaan
     }
 
     /**
+     * Memeriksa apakah peminjaman masih boleh diubah atau dibatalkan: belum ada satu pun koleksi yang kembali.
+     *
+     * @return bool True jika belum ada pengembalian.
+     */
+    public function bisaDiubah(): bool
+    {
+        if ($this->relationLoaded('detail')) { // relasi sudah dimuat di halaman rincian
+            return $this->detail->every(fn (DetailPeminjaman $detail): bool => $detail->tanggal_kembali === null);
+        }
+
+        return ! $this->detail()->whereNotNull('tanggal_kembali')->exists(); // jika belum, periksa dengan query
+    }
+
+    /**
      * Menghitung koleksi yang belum kembali tanpa query tambahan bila datanya sudah dimuat.
      *
      * @return int Jumlah koleksi dengan tanggal_kembali kosong.

@@ -7,9 +7,15 @@
     <title>{{ $kode }} – Perpustakaan</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
-    <header class="nav"><a class="nav__merek" href="{{ url('/') }}">Perpustakaan</a></header>
+<body class="halaman-tamu">
+    <header class="nav">
+        <a class="nav__merek" href="{{ url('/') }}">
+            @include('partials.logo')
+            <span>Perpustakaan</span>
+        </a>
+    </header>
     <main class="wadah wadah--sempit">
+        <div class="kode-galat" aria-hidden="true">{{ $kode }}</div>
         <h1>{{ $judul }}</h1>
         <p>{{ $pesan }}</p>
         <p class="redup kecil">Kode galat: {{ $kode }}</p>

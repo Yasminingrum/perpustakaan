@@ -2,10 +2,12 @@
 
 namespace App\Repositories\Interfaces;
 
+use App\Exceptions\PeminjamanTerkunciException;
 use App\Exceptions\StokHabisException;
 use App\Exceptions\SudahDikembalikanException;
 use App\Models\Anggota;
 use App\Models\Peminjaman;
+use App\Models\RiwayatPeminjaman;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -88,4 +90,48 @@ interface PeminjamanRepositoryInterface
      * @return array{transaksi: int, eksemplar: int} Jumlah transaksi dan jumlah eksemplar.
      */
     public function jumlahSejak(?string $sejak): array;
+
+    /**
+     * Mengubah anggota, tanggal, dan koleksi peminjaman, lalu mencatatnya di riwayat; semuanya dalam satu transaksi.
+     *
+     * Hanya koleksi tambahan yang diperiksa stoknya. Jika tidak ada yang berubah, riwayat tidak dicatat.
+     *
+     * @param  Peminjaman  $peminjaman  Peminjaman yang diubah.
+     * @param  array{anggota_id: int, tanggal_pinjam: string, tanggal_harus_kembali: string}  $data  Data baru.
+     * @param  list<int>  $koleksiIds  Seluruh koleksi sesudah diubah.
+     * @param  int  $petugasId  Petugas yang mengubah.
+     * @param  string  $alasan  Alasan perubahan.
+     * @return bool True jika ada perubahan yang disimpan.
+     *
+     * @throws PeminjamanTerkunciException Jika sudah ada koleksi yang dikembalikan.
+     * @throws StokHabisException Jika koleksi tambahan habis.
+     */
+    public function ubah(Peminjaman $peminjaman, array $data, array $koleksiIds, int $petugasId, string $alasan): bool;
+
+    /**
+     * Menghapus peminjaman beserta detailnya, lalu mencatat isinya di riwayat; dalam satu transaksi.
+     *
+     * @param  Peminjaman  $peminjaman  Peminjaman yang dibatalkan.
+     * @param  int  $petugasId  Petugas yang membatalkan.
+     * @param  string  $alasan  Alasan pembatalan.
+     *
+     * @throws PeminjamanTerkunciException Jika sudah ada koleksi yang dikembalikan.
+     */
+    public function batalkan(Peminjaman $peminjaman, int $petugasId, string $alasan): void;
+
+    /**
+     * Riwayat perubahan satu peminjaman, dari yang terbaru.
+     *
+     * @param  Peminjaman  $peminjaman  Peminjaman yang dilihat.
+     * @return Collection<int, RiwayatPeminjaman> Riwayat beserta petugasnya.
+     */
+    public function riwayat(Peminjaman $peminjaman): Collection;
+
+    /**
+     * Seluruh riwayat perubahan dan pembatalan, dari yang terbaru.
+     *
+     * @param  int  $perHalaman  Jumlah baris per halaman.
+     * @return LengthAwarePaginator<int, RiwayatPeminjaman> Halaman riwayat.
+     */
+    public function semuaRiwayat(int $perHalaman): LengthAwarePaginator;
 }

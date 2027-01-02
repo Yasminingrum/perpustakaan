@@ -24,6 +24,14 @@
     </p>
     <p class="redup kecil">Dicatat oleh {{ $peminjaman->petugas->nama }}</p>
 
+    @if ($peminjaman->bisaDiubah())
+        <div class="grup-tombol" style="margin-bottom:1rem">
+            <a href="{{ route('peminjaman.edit', $peminjaman) }}" class="tombol tombol--garis">Ubah peminjaman</a>
+        </div>
+    @else
+        <p class="redup kecil">Peminjaman ini tidak dapat diubah atau dibatalkan karena sudah ada koleksi yang dikembalikan.</p>
+    @endif
+
     <form method="POST" action="{{ route('pengembalian.store', $peminjaman) }}" novalidate>
         @csrf
 
@@ -82,4 +90,30 @@
             <p style="margin-top:1rem">Semua koleksi sudah dikembalikan.</p>
         @endif
     </form>
+
+    @if ($peminjaman->bisaDiubah())
+        {{-- Pembatalan untuk peminjaman yang salah catat; isinya tetap tersimpan di riwayat --}}
+        <details class="kotak-batal" @if ($errors->batal->any()) open @endif>
+            <summary>Batalkan peminjaman ini</summary>
+            <p class="redup kecil">Gunakan jika peminjaman salah dicatat, misalnya tercatat dua kali. Stok koleksinya kembali tersedia.</p>
+            <form method="POST" action="{{ route('peminjaman.destroy', $peminjaman) }}" novalidate
+                data-konfirmasi="Batalkan peminjaman ini? Isinya tetap tersimpan di riwayat perubahan.">
+                @csrf
+                @method('DELETE')
+                <div @class(['isian', 'isian--salah' => $errors->batal->has('alasan')])>
+                    <label for="alasan-batal">Alasan pembatalan</label>
+                    <input type="text" id="alasan-batal" name="alasan" value="{{ old('alasan') }}" maxlength="255">
+                    @if ($errors->batal->has('alasan'))
+                        <div class="pesan-galat">{{ $errors->batal->first('alasan') }}</div>
+                    @endif
+                </div>
+                <button type="submit" class="tombol tombol--bahaya">Batalkan peminjaman</button>
+            </form>
+        </details>
+    @endif
+
+    @if ($riwayat->isNotEmpty())
+        <h2>Riwayat perubahan</h2>
+        @include('peminjaman.tabel-riwayat', ['riwayat' => $riwayat, 'tampilkanPeminjaman' => false])
+    @endif
 @endsection

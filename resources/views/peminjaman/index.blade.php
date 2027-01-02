@@ -6,7 +6,10 @@
 @section('isi')
     <div class="kepala-halaman">
         <h1>Daftar peminjaman</h1>
-        <a href="{{ route('peminjaman.create') }}" class="tombol">Catat peminjaman</a>
+        <div class="grup-tombol">
+            <a href="{{ route('peminjaman.riwayat') }}" class="tombol tombol--garis">Riwayat perubahan</a>
+            <a href="{{ route('peminjaman.create') }}" class="tombol">Catat peminjaman</a>
+        </div>
     </div>
 
     <form method="GET" action="{{ route('peminjaman.index') }}" class="form-cari" role="search">

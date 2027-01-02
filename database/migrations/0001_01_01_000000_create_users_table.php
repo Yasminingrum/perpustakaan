@@ -92,7 +92,6 @@ return new class extends Migration
             $table->foreign('petugas_pengembalian_id')->references('id')->on('users')->restrictOnDelete();
         });
 
-        // SQLite, yang biasa dipakai uji unit, tidak mendukung perintah ini
         if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             DB::statement("ALTER TABLE users ADD CONSTRAINT users_peran_check
                 CHECK (peran IN ('petugas_utama', 'petugas', 'anggota'))");

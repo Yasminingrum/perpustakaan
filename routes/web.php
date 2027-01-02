@@ -51,8 +51,15 @@ Route::middleware(['auth', 'akun.aktif'])->group(function (): void { // wajib lo
         Route::get('/pencarian/anggota', [PencarianController::class, 'anggota'])->name('pencarian.anggota'); // JSON untuk form
         Route::get('/pencarian/koleksi', [PencarianController::class, 'koleksi'])->name('pencarian.koleksi'); // JSON untuk form
         Route::post('/peminjaman', [PeminjamanController::class, 'store'])->name('peminjaman.store');
+        Route::get('/peminjaman/riwayat', [PeminjamanController::class, 'riwayat'])->name('peminjaman.riwayat');
         Route::get('/peminjaman/{peminjaman}', [PeminjamanController::class, 'show'])
             ->whereNumber('peminjaman')->name('peminjaman.show');
+        Route::get('/peminjaman/{peminjaman}/ubah', [PeminjamanController::class, 'edit'])
+            ->whereNumber('peminjaman')->name('peminjaman.edit');
+        Route::put('/peminjaman/{peminjaman}', [PeminjamanController::class, 'update'])
+            ->whereNumber('peminjaman')->name('peminjaman.update');
+        Route::delete('/peminjaman/{peminjaman}', [PeminjamanController::class, 'destroy'])
+            ->whereNumber('peminjaman')->name('peminjaman.destroy');
         Route::post('/peminjaman/{peminjaman}/pengembalian', [PengembalianController::class, 'store'])
             ->whereNumber('peminjaman')->name('pengembalian.store');
 
