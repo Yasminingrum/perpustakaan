@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Membuat enam tabel perpustakaan dan tabel sessions bawaan Laravel.
  *
- * Berkas ini menggantikan migration users bawaan Laravel. Struktur dan
- * indeksnya sama dengan perpustakaan.sql.
+ * Berkas ini menggantikan migration users bawaan Laravel. Tabel
+ * riwayat_peminjaman dibuat di migration terpisah.
  */
 return new class extends Migration
 {

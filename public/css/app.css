@@ -336,7 +336,7 @@ td.aksi > * + * { margin-left: .25rem; }
     padding: .7rem .9rem; border: 1px solid #b9ddd6; border-radius: var(--sudut); background: var(--warna-utama-muda);
 }
 .terpilih[hidden], .pencarian[hidden] { display: none; }
-.tabel-terpilih { max-width: 760px; }
+.tabel-gulir:has(> .tabel-terpilih) { max-width: 760px; } /* bingkai selebar tabel koleksi terpilih */
 
 /* ---------- Pembatalan peminjaman ---------- */
 .kotak-batal { margin-top: 2rem; padding: .8rem 1rem; border: 1px solid #f2c2bd; border-radius: var(--sudut); background: #fffafa; max-width: 560px; }
